@@ -1,0 +1,270 @@
+// Database types matching supabase/migrations. Shaped like `supabase gen types`
+// output so the Supabase client is fully typed. Regenerate with
+// `npx supabase gen types typescript --project-id <ref>` once linked, and keep
+// this file in step with any new migration.
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+type Timestamps = { created_at: string; updated_at: string };
+
+export type Database = {
+  __InternalSupabase: { PostgrestVersion: "12" };
+  public: {
+    Tables: {
+      organizations: {
+        Row: {
+          id: string;
+          name: string;
+          kind: Database["public"]["Enums"]["org_kind"];
+          created_by: string | null;
+        } & Timestamps;
+        Insert: never;
+        Update: { name?: string };
+        Relationships: [];
+      };
+      organization_members: {
+        Row: {
+          organization_id: string;
+          user_id: string;
+          role: Database["public"]["Enums"]["org_role"];
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      brands: {
+        Row: {
+          id: string;
+          organization_id: string;
+          name: string;
+          website_url: string | null;
+          category: string;
+          country: string;
+          contact_name: string | null;
+          contact_email: string | null;
+          contact_phone: string | null;
+          onboarding_status: Database["public"]["Enums"]["onboarding_status"];
+          notes: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          organization_id: string;
+          name: string;
+          website_url?: string | null;
+          category: string;
+          country?: string;
+          contact_name?: string | null;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          onboarding_status?: Database["public"]["Enums"]["onboarding_status"];
+          notes?: string | null;
+          created_by: string;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["brands"]["Insert"], "organization_id" | "created_by">>;
+        Relationships: [
+          {
+            foreignKeyName: "brands_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      products: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          name: string;
+          category: string | null;
+          mrp: number;
+          selling_price: number;
+          currency: string;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          name: string;
+          category?: string | null;
+          mrp: number;
+          selling_price: number;
+          currency?: string;
+          created_by: string;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["products"]["Insert"], "organization_id" | "created_by">>;
+        Relationships: [
+          {
+            foreignKeyName: "products_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      product_imports: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          file_name: string;
+          total_rows: number;
+          imported_rows: number;
+          duplicate_rows: number;
+          invalid_rows: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          file_name: string;
+          total_rows: number;
+          imported_rows: number;
+          duplicate_rows: number;
+          invalid_rows: number;
+          created_by: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "product_imports_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      audit_jobs: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          website_url: string;
+          status: Database["public"]["Enums"]["audit_job_status"];
+          requested_by: string | null;
+          error_message: string | null;
+          started_at: string | null;
+          completed_at: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          website_url: string;
+          requested_by: string;
+          status?: "queued";
+        };
+        Update: {
+          status?: Database["public"]["Enums"]["audit_job_status"];
+          error_message?: string | null;
+          started_at?: string | null;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_jobs_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      tasks: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string | null;
+          title: string;
+          status: Database["public"]["Enums"]["task_status"];
+          due_date: string | null;
+          created_by: string | null;
+          completed_at: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id?: string | null;
+          title: string;
+          status?: Database["public"]["Enums"]["task_status"];
+          due_date?: string | null;
+          created_by: string;
+        };
+        Update: {
+          title?: string;
+          status?: Database["public"]["Enums"]["task_status"];
+          due_date?: string | null;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      activity_log: {
+        Row: {
+          id: number;
+          organization_id: string;
+          actor_id: string | null;
+          entity_type: Database["public"]["Enums"]["activity_entity"];
+          entity_id: string | null;
+          action: string;
+          summary: string;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          actor_id: string;
+          entity_type: Database["public"]["Enums"]["activity_entity"];
+          entity_id?: string | null;
+          action: string;
+          summary: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      create_organization: { Args: { org_name: string }; Returns: string };
+      list_product_categories: { Args: Record<PropertyKey, never>; Returns: { category: string }[] };
+      is_org_member: { Args: { org: string }; Returns: boolean };
+    };
+    Enums: {
+      org_role: "owner" | "admin" | "member" | "viewer";
+      org_kind: "agency" | "client";
+      onboarding_status: "not_started" | "in_progress" | "completed" | "on_hold";
+      audit_job_status: "queued" | "running" | "completed" | "failed" | "cancelled";
+      task_status: "open" | "in_progress" | "done";
+      // Not a Postgres enum (a CHECK constraint), listed here for typing.
+      activity_entity: "brand" | "product" | "product_import" | "audit_job" | "task" | "organization";
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
+
+type PublicSchema = Database["public"];
+export type Tables<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Row"];
+export type TablesInsert<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Insert"];
+export type TablesUpdate<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Update"];
+export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"][T];
