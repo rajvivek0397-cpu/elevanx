@@ -22,7 +22,7 @@ const toRow = (input: BrandInput) => ({
 export async function listBrands(
   supabase: ServerSupabase,
   ws: Workspace,
-  filter: { q?: string; status?: Enums<"onboarding_status"> } = {},
+  filter: { q?: string; statuses?: Enums<"onboarding_status">[] } = {},
 ) {
   let query = supabase
     .from("brands")
@@ -30,7 +30,7 @@ export async function listBrands(
     .eq("organization_id", ws.organization.id)
     .order("created_at", { ascending: false });
   if (filter.q) query = query.ilike("name", `%${escapeLike(filter.q)}%`);
-  if (filter.status) query = query.eq("onboarding_status", filter.status);
+  if (filter.statuses?.length) query = query.in("onboarding_status", filter.statuses);
   const { data, error } = await query;
   if (error) throw toServiceError(error, "load brands");
   return data;

@@ -44,3 +44,11 @@ export function timeAgo(iso: string, now: Date = new Date()) {
 export function normalizeSku(sku: string) {
   return sku.trim().toUpperCase();
 }
+
+export function hostnameOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}

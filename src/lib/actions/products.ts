@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { productImportSchema, productInputSchema } from "@/lib/validation/product";
 import { fieldErrorsOf, uuidSchema, type ActionResult } from "@/lib/validation/shared";
-import { createProduct, deleteProduct, importProducts, updateProduct, type ImportResult } from "@/lib/services/products";
+import { createProduct, deleteProduct, importProducts, listBrandSkus, updateProduct, type ImportResult } from "@/lib/services/products";
+import { analyzeProductRows, type ImportAnalysis } from "@/lib/domain/product-csv";
 import { logActivity } from "@/lib/services/activity";
 import { formToObject, withWriteAccess } from "./shared";
 
@@ -79,5 +80,21 @@ export async function importProductsAction(input: {
     });
     revalidateCatalogue();
     return { ok: true, data: result, message: `${result.imported} products imported.` };
+  });
+}
+
+/** Dry run: validates rows and flags duplicates without writing anything. */
+export async function previewImportAction(input: {
+  brand_id: string;
+  file_name: string;
+  rows: Record<string, unknown>[];
+}): Promise<ActionResult<Omit<ImportAnalysis, "valid">>> {
+  const parsed = productImportSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid file." };
+
+  return withWriteAccess(async ({ ws, supabase }) => {
+    const existing = await listBrandSkus(supabase, ws, parsed.data.brand_id);
+    const { rows, counts } = analyzeProductRows(parsed.data.rows, existing);
+    return { ok: true, data: { rows, counts } };
   });
 }

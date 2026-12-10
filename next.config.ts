@@ -4,6 +4,10 @@ import type { NextConfig } from "next";
 // session and tenant-scoped data, so pages render per request.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // CSV imports send up to 2,000 product rows to a Server Action.
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {
