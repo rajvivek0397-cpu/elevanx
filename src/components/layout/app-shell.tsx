@@ -37,7 +37,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              active ? "bg-white/10 text-white" : "text-navy-500 hover:bg-white/5 hover:text-white",
+              active ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white",
             )}
           >
             <Icon className={cn("size-4", active ? "text-brand-400" : "")} aria-hidden />
@@ -54,14 +54,14 @@ function SidebarFooter({ organizationName, email, role }: Omit<ShellProps, "chil
     <div className="space-y-3 border-t border-white/10 pt-4">
       <div className="px-3">
         <p className="truncate text-sm font-medium text-white">{organizationName}</p>
-        <p className="truncate text-xs text-navy-500">
+        <p className="truncate text-xs text-slate-400">
           {email ?? "Signed in"} · <span className="capitalize">{role}</span>
         </p>
       </div>
       <form action={signOut}>
         <button
           type="submit"
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-navy-500 hover:bg-white/5 hover:text-white"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white"
         >
           <LogOut className="size-4" aria-hidden />
           Sign out
@@ -108,7 +108,7 @@ export function AppShell({ children, ...user }: ShellProps) {
           <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-navy-950 px-3 py-5">
             <div className="flex items-center justify-between px-3 pb-6">
               <Logo inverted />
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-navy-500 hover:text-white" aria-label="Close menu">
+              <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-slate-300 hover:text-white" aria-label="Close menu">
                 <X className="size-5" />
               </button>
             </div>

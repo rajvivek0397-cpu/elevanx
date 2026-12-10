@@ -11,11 +11,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <h1 className="mt-3 text-3xl font-semibold leading-tight">
             Launch and grow D2C brands on India&apos;s marketplaces.
           </h1>
-          <p className="mt-4 text-navy-500">
+          <p className="mt-4 text-slate-300">
             Manage brand onboarding, product catalogues and audits for every client in one secure workspace.
           </p>
         </div>
-        <p className="relative text-xs text-navy-500">© {new Date().getFullYear()} ElevanX</p>
+        <p className="relative text-xs text-slate-400">© {new Date().getFullYear()} ElevanX</p>
       </div>
       <div className="flex items-center justify-center px-4 py-12 sm:px-8">
         <div className="w-full max-w-sm">

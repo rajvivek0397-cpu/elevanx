@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 const AXIS = { fontSize: 12, fill: "#5b6785" };
 const GRID = "#e5e8f0";
@@ -28,7 +28,9 @@ export function StatusChart({ data }: { data: { label: string; count: number }[]
           <XAxis type="number" allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
           <YAxis type="category" dataKey="label" width={92} tick={AXIS} axisLine={false} tickLine={false} />
           <Tooltip cursor={{ fill: "rgba(11,27,63,0.04)" }} content={<ChartTooltip unit="brand" />} />
-          <Bar dataKey="count" fill="#f76b15" radius={[0, 4, 4, 0]} maxBarSize={22} label={{ position: "right", fontSize: 12, fill: "#0b1b3f" }} />
+          <Bar dataKey="count" fill="#f76b15" radius={[0, 4, 4, 0]} maxBarSize={22}>
+            <LabelList dataKey="count" position="right" fontSize={12} fill="#0b1b3f" />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

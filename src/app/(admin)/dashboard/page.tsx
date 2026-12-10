@@ -37,7 +37,7 @@ export default async function DashboardPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <StatCard label="Onboarded brands" value={kpis.onboardedBrands} icon={CheckCircle2} hint={`of ${kpis.totalBrands} brands in total`} href="/brands?status=completed" />
         <StatCard label="Registered SKUs" value={kpis.totalSkus} icon={Package} hint="Across all brand catalogues" href="/products" />
         <StatCard label="Pending onboarding" value={kpis.pendingOnboarding} icon={Hourglass} hint="Not started or in progress" href="/brands?status=pending" />

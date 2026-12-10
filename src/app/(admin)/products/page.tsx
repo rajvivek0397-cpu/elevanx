@@ -74,7 +74,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <label htmlFor="q" className="sr-only">
           Search by SKU
         </label>
-        <Input id="q" name="q" defaultValue={filter.q} placeholder="Search by SKU" className="font-mono sm:w-56" />
+        <Input id="q" name="q" defaultValue={filter.q} placeholder="Search by SKU" className="font-mono placeholder:font-sans sm:w-56" />
         <label htmlFor="category" className="sr-only">
           Category
         </label>
