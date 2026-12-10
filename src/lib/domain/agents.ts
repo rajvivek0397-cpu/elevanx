@@ -1,0 +1,92 @@
+// Product roadmap for ElevanX AI agents. None of these are operational yet.
+// Change an agent's status only when it really runs end to end.
+
+export type AgentStatus = "planned" | "in_development" | "beta" | "live";
+
+export type AgentDefinition = {
+  slug: string;
+  name: string;
+  summary: string;
+  plannedCapabilities: string[];
+  status: AgentStatus;
+  /** Data the agent will need from ElevanX before it can run. */
+  needs: string[];
+};
+
+export const AGENT_STATUS_LABELS: Record<AgentStatus, string> = {
+  planned: "Planned",
+  in_development: "In development",
+  beta: "Beta",
+  live: "Live",
+};
+
+export const AGENTS: AgentDefinition[] = [
+  {
+    slug: "brand-health-audit",
+    name: "Brand Health Audit",
+    summary: "Reviews a brand's website and marketplace readiness and reports gaps to fix before launch.",
+    plannedCapabilities: [
+      "Website and storefront checks",
+      "Marketplace readiness checklist",
+      "Prioritised fix list for the onboarding team",
+    ],
+    status: "in_development",
+    needs: ["Brand profile", "Website URL"],
+  },
+  {
+    slug: "product-intelligence",
+    name: "Product Intelligence",
+    summary: "Checks catalogue completeness and flags weak or missing product data across SKUs.",
+    plannedCapabilities: ["Attribute completeness scoring", "Category mapping suggestions", "Variant grouping"],
+    status: "planned",
+    needs: ["Product catalogue"],
+  },
+  {
+    slug: "content-listing",
+    name: "Content & Listing",
+    summary: "Drafts marketplace-ready titles, bullet points and descriptions for review by the team.",
+    plannedCapabilities: ["Title and bullet drafts", "Marketplace style-guide checks", "Keyword coverage"],
+    status: "planned",
+    needs: ["Product catalogue", "Brand guidelines"],
+  },
+  {
+    slug: "creative-intelligence",
+    name: "Creative Intelligence",
+    summary: "Reviews product images and creatives against marketplace image requirements.",
+    plannedCapabilities: ["Image compliance checks", "Missing-angle detection", "Creative brief suggestions"],
+    status: "planned",
+    needs: ["Product images"],
+  },
+  {
+    slug: "market-research",
+    name: "Market Research",
+    summary: "Summarises category demand and competing listings for a brand's target marketplaces.",
+    plannedCapabilities: ["Category landscape summary", "Competitor shortlist", "Opportunity notes"],
+    status: "planned",
+    needs: ["Brand category", "Target marketplaces"],
+  },
+  {
+    slug: "pricing-intelligence",
+    name: "Pricing Intelligence",
+    summary: "Compares selling price against MRP and market references to support pricing decisions.",
+    plannedCapabilities: ["Discount-depth analysis", "Price-band positioning", "MRP compliance checks"],
+    status: "planned",
+    needs: ["Product catalogue with MRP and selling price"],
+  },
+  {
+    slug: "inventory-management",
+    name: "Inventory Management",
+    summary: "Tracks stock levels across channels and warns before SKUs run out.",
+    plannedCapabilities: ["Stock-out alerts", "Reorder suggestions", "Channel allocation view"],
+    status: "planned",
+    needs: ["Inventory feed per channel"],
+  },
+  {
+    slug: "marketplace-performance",
+    name: "Marketplace Performance",
+    summary: "Brings marketplace sales, traffic and ratings into one view per brand.",
+    plannedCapabilities: ["Sales and traffic trends", "Rating and review monitoring", "Weekly performance digest"],
+    status: "planned",
+    needs: ["Marketplace seller account connections"],
+  },
+];

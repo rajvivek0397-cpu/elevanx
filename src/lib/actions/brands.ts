@@ -1,0 +1,64 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { brandInputSchema, brandStatusUpdateSchema } from "@/lib/validation/brand";
+import { fieldErrorsOf, uuidSchema, type ActionResult } from "@/lib/validation/shared";
+import { createBrand, updateBrand, updateBrandStatus } from "@/lib/services/brands";
+import { logActivity } from "@/lib/services/activity";
+import { onboardingLabel } from "@/lib/domain/constants";
+import { formToObject, withWriteAccess } from "./shared";
+
+export async function createBrandAction(
+  _prev: ActionResult<{ id: string }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ id: string }>> {
+  const parsed = brandInputSchema.safeParse(formToObject(formData));
+  if (!parsed.success) return { ok: false, error: "Check the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error) };
+
+  return withWriteAccess(async ({ ws, supabase }) => {
+    const brand = await createBrand(supabase, ws, parsed.data);
+    await logActivity(supabase, ws, { entityType: "brand", entityId: brand.id, action: "created", summary: `Added brand ${brand.name}` });
+    revalidatePath("/brands");
+    revalidatePath("/dashboard");
+    return { ok: true, data: { id: brand.id }, message: `${brand.name} added.` };
+  });
+}
+
+export async function updateBrandAction(
+  brandId: string,
+  _prev: ActionResult<{ id: string }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ id: string }>> {
+  const id = uuidSchema.safeParse(brandId);
+  if (!id.success) return { ok: false, error: "Invalid brand." };
+  const parsed = brandInputSchema.safeParse(formToObject(formData));
+  if (!parsed.success) return { ok: false, error: "Check the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error) };
+
+  return withWriteAccess(async ({ ws, supabase }) => {
+    const brand = await updateBrand(supabase, ws, id.data, parsed.data);
+    await logActivity(supabase, ws, { entityType: "brand", entityId: brand.id, action: "updated", summary: `Updated brand ${brand.name}` });
+    revalidatePath("/brands");
+    revalidatePath(`/brands/${brand.id}`);
+    revalidatePath("/dashboard");
+    return { ok: true, data: { id: brand.id }, message: "Brand updated." };
+  });
+}
+
+export async function updateBrandStatusAction(input: { brandId: string; status: string }): Promise<ActionResult> {
+  const parsed = brandStatusUpdateSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid status." };
+
+  return withWriteAccess(async ({ ws, supabase }) => {
+    const brand = await updateBrandStatus(supabase, ws, parsed.data.brandId, parsed.data.status);
+    await logActivity(supabase, ws, {
+      entityType: "brand",
+      entityId: brand.id,
+      action: "status_changed",
+      summary: `${brand.name} onboarding set to ${onboardingLabel(parsed.data.status)}`,
+    });
+    revalidatePath("/brands");
+    revalidatePath(`/brands/${brand.id}`);
+    revalidatePath("/dashboard");
+    return { ok: true, message: "Status updated." };
+  });
+}
