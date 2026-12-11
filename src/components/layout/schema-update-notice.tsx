@@ -26,6 +26,10 @@ export function SchemaUpdateNotice({ missingMigrations }: { missingMigrations: s
               ))}
             </ul>
           </li>
+          <li>
+            If Supabase says <em>Only singular query allowed</em>, paste the single file{" "}
+            <code className="rounded bg-canvas px-1">supabase/sql-editor/2026-12-11-update.sql</code> instead. It applies both updates in one go and is safe to run twice.
+          </li>
           <li>Reload this page.</li>
         </ol>
       </CardBody>
