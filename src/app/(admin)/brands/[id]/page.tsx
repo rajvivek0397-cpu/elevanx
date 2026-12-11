@@ -8,6 +8,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { BrandStatusSelect } from "@/components/brands/status-select";
 import { DeleteBrandButton } from "@/components/brands/delete-brand-button";
 import { AuditStatusBadge, OnboardingBadge } from "@/components/status-badges";
+import { ScoreBadge } from "@/components/audits/report";
 import { TaskForm } from "@/components/tasks/task-form";
 import { TaskList } from "@/components/tasks/task-list";
 import { requireWorkspace } from "@/lib/auth/session";
@@ -209,9 +210,14 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
             {summary.audits.length ? (
               <ul className="divide-y divide-line">
                 {summary.audits.map((a) => (
-                  <li key={a.id} className="flex items-center justify-between gap-2 px-5 py-3 text-sm">
-                    <span className="text-muted">{formatDateTime(a.created_at)}</span>
-                    <AuditStatusBadge status={a.status} />
+                  <li key={a.id}>
+                    <Link href={`/audits/${a.id}`} className="flex items-center justify-between gap-2 px-5 py-3 text-sm hover:bg-canvas/60">
+                      <span className="text-muted">{formatDateTime(a.created_at)}</span>
+                      <span className="flex items-center gap-2">
+                        {a.status === "completed" ? <ScoreBadge score={a.overall_score} /> : null}
+                        <AuditStatusBadge status={a.status} />
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -1,4 +1,5 @@
-// Product roadmap for ElevanX AI agents.
+// Product roadmap for ElevanX AI agents. Brand Health Audit and Product
+// Intelligence run in beta; the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -24,14 +25,14 @@ export const AGENTS: AgentDefinition[] = [
   {
     slug: "brand-health-audit",
     name: "Brand Health Audit",
-    summary: "Reviews a brand's website and marketplace readiness and reports gaps to fix before launch.",
+    summary: "Reads a brand's website (and, for advanced audits, its catalogue) and scores five areas of e-commerce health with a prioritised fix list.",
     plannedCapabilities: [
-      "Website and storefront checks",
-      "Marketplace readiness checklist",
-      "Prioritised fix list for the onboarding team",
+      "Website and UX, product content, image quality, pricing and marketplace readiness scores",
+      "Price checks against the catalogue (advanced audit)",
+      "Downloadable report with the top fixes",
     ],
-    status: "in_development",
-    needs: ["Brand profile", "Website URL"],
+    status: "beta",
+    needs: ["Brand profile", "Website URL", "Product catalogue (advanced audit)"],
   },
   {
     slug: "product-intelligence",

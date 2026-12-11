@@ -10,8 +10,8 @@ AI e-commerce accelerator for Indian D2C and retail brands. This repository hold
 | **Brands** | Add and edit brands (name, website, category, country, contact), change onboarding status, view the brand profile with tasks and audits. |
 | **Product catalogue** | Add, edit and delete products; search by SKU; filter by category and brand; MRP and selling price in ₹ with discount. CSV upload with a dry-run preview that flags invalid rows and duplicate SKUs (inside the file and already in the catalogue). |
 | **Product intelligence** (beta) | Upload a brand's SKU sheet (Excel or CSV, up to 500 SKUs). Plain-code checks score every SKU, list missing attributes and flag listing problems (titles, content, images, price vs MRP, HSN, GST, barcodes, duplicates). An optional AI step uses Claude to map marketplace categories and write catalogue opportunities. Results are saved per brand. |
-| **AI agents** | The eight planned agents with their status. Product Intelligence is usable in beta; the rest are planned or in development. |
-| **Brand audits** | Pick a brand, confirm its website and queue an audit job. Jobs show their status only. No audit engine is connected yet, so jobs stay *Queued* and no findings are generated. |
+| **AI agents** | The eight agents, each marked *Beta*, *In development* or *Planned*. Brand Health Audit and Product Intelligence can be run. |
+| **Brand audits** | The Brand Health Audit agent (beta). Pick a brand, confirm its website, choose a *basic* (website only) or *advanced* (website + catalogue) audit and run it. The report scores Website and UX, Product content, Image quality, Pricing strategy and Marketplace readiness out of 100, lists the top fixes and sales-leakage signals, and can be saved as a PDF. |
 
 ## Stack
 
@@ -43,6 +43,8 @@ tests/                 Unit tests (Vitest)
 - **RLS on every table**, no public or unrestricted policies, and no grants to the `anon` role. Products, imports, audits and tasks reference their brand with a composite foreign key, so a row can never point at another tenant's brand.
 - **The activity log is append-only** and every write records the real user (`auth.uid()`), which RLS enforces.
 - **Only the publishable (anon) key is used.** The app never needs the service-role key. Writes run as the signed-in user through Server Actions, which re-check the session, re-validate input with Zod, and rely on RLS as the final guard.
+- **The Anthropic API key stays on the server.** It is read only in `src/lib/audit-engine/config.ts` (a `server-only` module) and never reaches the browser.
+- **Audit fetches are locked to the public web.** Every URL and redirect hop is resolved and refused if it points at a private, loopback or cloud-metadata address or a non-standard port; pages and images are size- and time-capped.
 - **CSV rows are re-validated on the server** before anything is written; the browser preview is only a convenience.
 
 ## Getting started
@@ -67,6 +69,19 @@ tests/                 Unit tests (Vitest)
    ```
    Sign up, create your workspace, and start adding brands.
 
+## Brand Health Audit agent
+
+How a run works (`src/lib/audit-engine/`):
+
+1. **Collect** (`collect.ts`): fetches the home page, up to three product pages, the public Shopify product feed (`/products.json`) when the store has one, and up to four product images.
+2. **Measure** (`domain/audit-pricing.ts`): plain code compares website prices and MRPs with each catalogue SKU (advanced audits), flags prices above MRP and works out discount ranges. The AI never does arithmetic.
+3. **Extract** (`analyze.ts`): a fast, low-cost model (Claude Haiku 5.5) looks at the images and pages and writes down observations.
+4. **Analyse** (`analyze.ts`): the stronger model (Claude Opus 5.5) reads the observations and the measured facts and returns a report in a fixed JSON shape, validated with Zod before it is stored. Areas the evidence cannot support are marked *Not assessed*, and lost sales are never estimated without traffic and order data.
+
+The run starts from a Server Action and continues after the response with Next.js `after()`, within the page's 5-minute `maxDuration`. A run that has not finished after 7 minutes shows as stopped and can be retried. A typical audit costs roughly US$0.20–0.40 in API usage.
+
+**Setup:** create an API key in the [Anthropic Console](https://console.anthropic.com) (the minimum credit purchase is US$5), then set `ANTHROPIC_API_KEY` in `.env.local` locally, or in your host's environment variables (on Vercel: Project → Settings → Environment Variables), and redeploy. Apply the new migration (`supabase/migrations/20261211000000_brand_health_audit_results.sql`) the same way as the first one.
+
 ## Scripts
 
 | Command | What it does |
@@ -74,7 +89,7 @@ tests/                 Unit tests (Vitest)
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` / `npm run typecheck` | ESLint and TypeScript |
-| `npm test` | Unit tests (CSV analysis, product intelligence checks, AI request shape, validation) |
+| `npm test` | Unit tests (CSV analysis, validation, metrics, audit engine, product intelligence checks and AI request shape) |
 | `npm run test:db` | Applies the migrations to a throwaway local Postgres database and runs the RLS test suite |
 
 ## Product intelligence
