@@ -1,0 +1,187 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, ExternalLink, Loader2 } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Logo } from "@/components/ui/logo";
+import { AuditStatusBadge } from "@/components/status-badges";
+import { AutoRefresh } from "@/components/audits/auto-refresh";
+import { PrintReportButton } from "@/components/audits/print-button";
+import { RunAuditButton } from "@/components/audits/run-audit-button";
+import { AreaScores, AreaSection, OverallScore, SalesLeakage, TopActions } from "@/components/audits/report";
+import { requireWorkspace } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+import { getAuditJob } from "@/lib/services/audits";
+import { isAuditEngineConfigured } from "@/lib/audit-engine/config";
+import { canRunAudit, isStalledRun } from "@/lib/domain/audits";
+import { formatDateTime, formatNumber, hostnameOf } from "@/lib/domain/format";
+import { uuidSchema } from "@/lib/validation/shared";
+import { AUDIT_AREA_DESCRIPTIONS, AUDIT_AREA_KEYS, AUDIT_AREA_LABELS, AUDIT_TYPE_LABELS, auditReportSchema } from "@/lib/validation/audit-report";
+
+export const metadata: Metadata = { title: "Brand health report" };
+// The audit runs after the Run button's response, within this limit.
+export const maxDuration = 300;
+
+export default async function AuditReportPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!uuidSchema.safeParse(id).success) notFound();
+  const ws = await requireWorkspace();
+  const supabase = await createClient();
+  const job = await getAuditJob(supabase, ws, id);
+  if (!job) notFound();
+
+  const parsed = job.report ? auditReportSchema.safeParse(job.report) : null;
+  const report = parsed?.success ? parsed.data : null;
+  const stalled = isStalledRun(job);
+  const running = job.status === "running" && !stalled;
+  const runnable = ws.canWrite && isAuditEngineConfigured() && canRunAudit(job);
+  const brandName = job.brands?.name ?? "Brand";
+
+  return (
+    <>
+      <AutoRefresh active={running} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link href="/audits" className="inline-flex items-center gap-1 text-sm text-muted hover:text-navy-900">
+          <ArrowLeft className="size-4" aria-hidden /> Audits
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {runnable ? <RunAuditButton jobId={job.id} retry={job.status !== "queued"} size="md" /> : null}
+          {report ? <PrintReportButton /> : null}
+        </div>
+      </div>
+
+      <header className="mb-8 rounded-3xl border border-line/80 bg-surface p-6 shadow-card sm:p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+        <div className="hidden print:mb-6 print:block">
+          <Logo />
+        </div>
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="min-w-0">
+            <p className="eyebrow mb-2 text-brand-600">Brand health report</p>
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-navy-900">{brandName}</h1>
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <a href={job.website_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 hover:text-brand-600">
+                {hostnameOf(job.website_url)} <ExternalLink className="size-3.5 print:hidden" aria-hidden />
+              </a>
+              <span>·</span>
+              <span>{AUDIT_TYPE_LABELS[job.audit_type]} audit</span>
+              <span>·</span>
+              <span>{formatDateTime(job.completed_at ?? job.created_at)}</span>
+              <span className="print:hidden">
+                <AuditStatusBadge status={job.status} />
+              </span>
+            </p>
+          </div>
+          {report ? <OverallScore score={job.overall_score} /> : null}
+        </div>
+      </header>
+
+      {running ? (
+        <Alert tone="info" className="mb-8">
+          <span className="inline-flex items-center gap-2">
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <strong className="font-semibold">The audit is running.</strong> It reads the website, reviews product images and writes the report. This usually takes one to three
+            minutes; the page updates by itself.
+          </span>
+        </Alert>
+      ) : null}
+      {stalled ? (
+        <Alert tone="error" className="mb-8">
+          This audit stopped before it finished. {runnable ? "Use Retry to run it again." : null}
+        </Alert>
+      ) : null}
+      {job.status === "failed" && job.error_message ? (
+        <Alert tone="error" className="mb-8">
+          <strong className="font-semibold">The audit failed.</strong> {job.error_message}
+        </Alert>
+      ) : null}
+      {job.status === "queued" ? (
+        <Alert tone="info" className="mb-8">
+          This audit is queued.{" "}
+          {isAuditEngineConfigured() ? "Use Run to start it." : "It will run once the AI key (ANTHROPIC_API_KEY) is added to the server settings."}
+        </Alert>
+      ) : null}
+      {job.status === "completed" && !report ? (
+        <Alert tone="error" className="mb-8">
+          The stored report could not be read. Run a new audit for this brand.
+        </Alert>
+      ) : null}
+
+      {report ? (
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-5 print:block print:space-y-6">
+            <Card className="lg:col-span-3 break-inside-avoid-page">
+              <CardHeader title="Summary" />
+              <CardBody>
+                <p className="text-sm leading-relaxed text-navy-800">{report.summary}</p>
+                <div className="mt-6">
+                  <AreaScores report={report} />
+                </div>
+              </CardBody>
+            </Card>
+            <Card className="lg:col-span-2 break-inside-avoid-page">
+              <CardHeader title="Top actions" description="Highest-value fixes first" />
+              <CardBody>
+                <TopActions report={report} />
+              </CardBody>
+            </Card>
+          </div>
+
+          {AUDIT_AREA_KEYS.map((key) => (
+            <AreaSection key={key} id={`area-${key}`} title={AUDIT_AREA_LABELS[key]} description={AUDIT_AREA_DESCRIPTIONS[key]} area={report.areas[key]} />
+          ))}
+
+          <SalesLeakage report={report} />
+
+          <Card className="break-inside-avoid-page">
+            <CardHeader title="What the audit looked at" description="Measured by ElevanX, not estimated" />
+            <CardBody className="space-y-5 text-sm">
+              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                {[
+                  ["Pages read", report.evidence.pages.length],
+                  ["Products found on site", report.evidence.website_products_found],
+                  ["Images reviewed", report.evidence.images_reviewed],
+                  ["Catalogue SKUs", report.evidence.catalogue_products],
+                  ["SKUs matched on site", report.evidence.matched_products],
+                  ["Price mismatches", report.evidence.price_mismatches],
+                ].map(([label, value]) => (
+                  <div key={label as string} className="rounded-xl bg-canvas px-3 py-2.5">
+                    <dt className="text-xs text-muted">{label}</dt>
+                    <dd className="mt-0.5 font-display text-lg font-bold text-navy-900">{formatNumber(value as number)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div>
+                <p className="mb-2 font-semibold text-navy-900">Pages</p>
+                <ul className="space-y-1 text-muted">
+                  {report.evidence.pages.map((p) => (
+                    <li key={p.url} className="break-all">
+                      {p.title ? <span className="text-navy-800">{p.title}</span> : null} {p.url} <span className="text-xs">(HTTP {p.status})</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {report.limitations.length ? (
+                <div>
+                  <p className="mb-2 font-semibold text-navy-900">Limitations</p>
+                  <ul className="list-disc space-y-1 pl-5 text-muted">
+                    {report.limitations.map((l, i) => (
+                      <li key={i}>{l}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                Generated by the ElevanX Brand Health Audit agent (beta) with
+                <Badge tone="neutral">{report.models.analysis}</Badge>
+                and
+                <Badge tone="neutral">{report.models.extraction}</Badge>. AI findings can be wrong; check them before sharing with a client.
+              </p>
+            </CardBody>
+          </Card>
+        </div>
+      ) : null}
+    </>
+  );
+}

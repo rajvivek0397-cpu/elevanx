@@ -99,9 +99,9 @@ export function AppShell({ children, ...user }: ShellProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="min-h-screen lg:pl-72">
+    <div className="min-h-screen lg:pl-72 print:pl-0">
       {/* Desktop sidebar */}
-      <aside className="surface-sidebar fixed inset-y-0 left-0 hidden w-72 flex-col px-4 py-6 lg:flex">
+      <aside className="surface-sidebar fixed inset-y-0 left-0 hidden w-72 flex-col px-4 py-6 lg:flex print:hidden">
         <div className="px-3 pb-8">
           <Logo inverted />
         </div>
@@ -112,7 +112,7 @@ export function AppShell({ children, ...user }: ShellProps) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur lg:hidden">
         <Logo />
         <button
           type="button"
@@ -144,7 +144,7 @@ export function AppShell({ children, ...user }: ShellProps) {
         </div>
       ) : null}
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }

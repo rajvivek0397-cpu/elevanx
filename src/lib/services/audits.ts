@@ -7,7 +7,7 @@ import { ServiceError, toServiceError } from "./errors";
 export async function listAuditJobs(supabase: ServerSupabase, ws: Workspace, limit = 50) {
   const { data, error } = await supabase
     .from("audit_jobs")
-    .select("id, brand_id, website_url, status, error_message, created_at, started_at, completed_at, brands ( name )")
+    .select("id, brand_id, website_url, status, audit_type, overall_score, error_message, created_at, started_at, completed_at, brands ( name )")
     .eq("organization_id", ws.organization.id)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -34,6 +34,16 @@ export async function createAuditJob(supabase: ServerSupabase, ws: Workspace, in
   if (activeError) throw toServiceError(activeError, "check existing audits");
   if ((count ?? 0) > 0) throw new ServiceError(`${brand.name} already has an audit queued or running.`);
 
+  if (input.audit_type === "advanced") {
+    const { count: products, error: productsError } = await supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", ws.organization.id)
+      .eq("brand_id", input.brand_id);
+    if (productsError) throw toServiceError(productsError, "check the catalogue");
+    if (!products) throw new ServiceError(`An advanced audit compares the website with the catalogue, but ${brand.name} has no products yet. Import products or run a basic audit.`);
+  }
+
   const { data, error } = await supabase
     .from("audit_jobs")
     .insert({
@@ -42,6 +52,7 @@ export async function createAuditJob(supabase: ServerSupabase, ws: Workspace, in
       website_url: input.website_url,
       requested_by: ws.user.id,
       status: "queued",
+      audit_type: input.audit_type,
     })
     .select("id")
     .single();
@@ -75,4 +86,18 @@ export async function countAuditJobsByStatus(supabase: ServerSupabase, ws: Works
   };
   const [total, queued, running, completed] = await Promise.all([count(), ...statuses.map((s) => count(s))]);
   return { total, queued, running, completed };
+}
+
+/** One audit job with its report, scoped to the workspace. */
+export async function getAuditJob(supabase: ServerSupabase, ws: Workspace, id: string) {
+  const { data, error } = await supabase
+    .from("audit_jobs")
+    .select(
+      "id, brand_id, website_url, status, audit_type, overall_score, report, model, pages_analyzed, error_message, created_at, started_at, completed_at, brands ( name, category, country )",
+    )
+    .eq("organization_id", ws.organization.id)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw toServiceError(error, "load the audit");
+  return data;
 }

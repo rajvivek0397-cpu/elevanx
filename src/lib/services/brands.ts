@@ -63,7 +63,7 @@ export async function getBrandSummary(supabase: ServerSupabase, ws: Workspace, b
     supabase.from("products").select("id", { count: "exact", head: true }).eq("organization_id", org).eq("brand_id", brandId),
     supabase
       .from("audit_jobs")
-      .select("id, status, website_url, created_at")
+      .select("id, status, website_url, overall_score, created_at")
       .eq("organization_id", org)
       .eq("brand_id", brandId)
       .order("created_at", { ascending: false })
