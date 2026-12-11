@@ -145,6 +145,17 @@ describe("analyzeSheet", () => {
   });
 });
 
+describe("title promo check", () => {
+  it("allows product words like 'hot and cold' and 'BPA free'", () => {
+    const row = { SKU: "B1", Title: "Insulated Steel Bottle 1 Litre, Hot and Cold, BPA Free, Leak Proof Cap" };
+    expect(analyzeSheet([row]).items[0].issues.map((i) => i.code)).not.toContain("title_promo");
+  });
+  it("flags selling claims", () => {
+    const row = { SKU: "B2", Title: "Insulated Steel Bottle 1 Litre with Free Shipping, Best Seller of 2026" };
+    expect(analyzeSheet([row]).items[0].issues.map((i) => i.code)).toContain("title_promo");
+  });
+});
+
 describe("scoreSku", () => {
   it("caps readiness below 50 when there is a critical problem", () => {
     expect(scoreSku([], [{ code: "price_above_mrp", severity: "critical", message: "" }]).readiness).toBeLessThanOrEqual(49);

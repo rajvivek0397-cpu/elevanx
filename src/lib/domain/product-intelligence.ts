@@ -320,7 +320,9 @@ export const ISSUE_INFO: Record<IssueCode, { title: string; fix: string; severit
   out_of_stock: { title: "Out of stock", fix: "Restock or hide the listing so it doesn't lose ranking.", severity: "info" },
 };
 
-const PROMO_WORDS = /\b(best ?seller|best|cheapest|sale|free|offer|discount|deal|limited time|hot|guaranteed?|no ?1|#1)\b/i;
+// Selling claims marketplaces don't allow in titles. Product words like "hot and
+// cold" or "BPA free" are fine, so only the promotional phrases are matched.
+const PROMO_WORDS = /\b(best ?sell(?:er|ing)|best|cheapest|on sale|sale|free (?:shipping|delivery|gift)|offer|discount|deal|limited time|hot deal|guaranteed?|no ?1)\b|#1\b/i;
 const KNOWN_GST_RATES = new Set([0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 12, 18, 28, 40]);
 
 /** EAN-8, UPC-A (12), EAN-13 and GTIN-14 check digit. */
