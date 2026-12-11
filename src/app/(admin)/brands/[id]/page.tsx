@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { BrandStatusSelect } from "@/components/brands/status-select";
+import { DeleteBrandButton } from "@/components/brands/delete-brand-button";
 import { AuditStatusBadge, OnboardingBadge } from "@/components/status-badges";
 import { TaskForm } from "@/components/tasks/task-form";
 import { TaskList } from "@/components/tasks/task-list";
@@ -13,7 +14,7 @@ import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getBrand, getBrandSummary } from "@/lib/services/brands";
 import { listTasks } from "@/lib/services/tasks";
-import { countryName } from "@/lib/domain/constants";
+import { canDeleteBrands, countryName } from "@/lib/domain/constants";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/domain/format";
 import { uuidSchema } from "@/lib/validation/shared";
 
@@ -52,6 +53,13 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
               <ButtonLink href={`/brands/${brand.id}/edit`} variant="secondary">
                 <Pencil className="size-4" aria-hidden /> Edit
               </ButtonLink>
+            ) : null}
+            {canDeleteBrands(ws.role) ? (
+              <DeleteBrandButton
+                brandId={brand.id}
+                brandName={brand.name}
+                linked={{ products: summary.productCount, audits: summary.auditCount, tasks: summary.taskCount }}
+              />
             ) : null}
           </>
         }
