@@ -11,7 +11,7 @@ export function StatCard({
   href,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   icon: LucideIcon;
   hint?: string;
   href?: string;
@@ -26,7 +26,7 @@ export function StatCard({
         {href ? <ArrowUpRight className="size-5 text-navy-500 transition-colors group-hover:text-brand-600" aria-hidden /> : null}
       </div>
       <div className="relative mt-6">
-        <p className="font-display text-3xl font-extrabold tracking-tight text-navy-900 tabular-nums sm:text-4xl">{formatNumber(value)}</p>
+        <p className="font-display text-3xl font-extrabold tracking-tight text-navy-900 tabular-nums sm:text-4xl">{typeof value === "number" ? formatNumber(value) : value}</p>
         <p className="mt-1 text-sm font-semibold text-navy-800">{label}</p>
         {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
       </div>

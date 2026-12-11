@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Activity, Building2, CheckCircle2, ClipboardList, Hourglass, Package, Plus, ScanSearch } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { MonthlyBrandsChart, StatusChart } from "@/components/dashboard/charts";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
+import { BrandOverview, BrandOverviewSkeleton } from "@/components/dashboard/brand-overview";
 import { TaskList } from "@/components/tasks/task-list";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -27,7 +29,7 @@ export default async function DashboardPage() {
       <PageHeader
         eyebrow="Workspace overview"
         title="Dashboard"
-        description={`Overview of ${ws.organization.name}. All figures come from your workspace data.`}
+        description={`Overview of ${ws.organization.name}: how each brand is doing across the agents, and your onboarding pipeline. All figures come from your workspace data.`}
         actions={
           ws.canWrite ? (
             <ButtonLink href="/brands/new">
@@ -38,6 +40,15 @@ export default async function DashboardPage() {
         }
       />
 
+      {hasBrands ? (
+        <Suspense fallback={<BrandOverviewSkeleton />}>
+          <BrandOverview ws={ws} />
+        </Suspense>
+      ) : null}
+
+      {hasBrands ? (
+        <h2 className="mb-4 font-display text-lg font-bold tracking-tight text-navy-900">Workspace</h2>
+      ) : null}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <StatCard label="Onboarded brands" value={kpis.onboardedBrands} icon={CheckCircle2} hint={`of ${kpis.totalBrands} brands in total`} href="/brands?status=completed" />
         <StatCard label="Registered SKUs" value={kpis.totalSkus} icon={Package} hint="Across all brand catalogues" href="/products" />
