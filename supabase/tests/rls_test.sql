@@ -87,9 +87,15 @@ select pg_temp.expect_error(
   'overall score must be 0-100');
 select pg_temp.expect_error(
   $$update public.audit_jobs set audit_type = 'premium'$$,
-  'audit type must be basic or advanced');
+  'audit type must be basic, advanced or launch');
+select pg_temp.expect_error(
+  format($$insert into public.audit_jobs (organization_id, brand_id, requested_by, audit_type) values (%L, %L, auth.uid(), 'basic')$$, :'org_a', :'brand_a'),
+  'website audits need a website');
 update public.audit_jobs set status = 'completed', overall_score = 64, report = '{"summary": "ok"}'::jsonb, completed_at = now();
 select pg_temp.expect_count('select * from public.audit_jobs where overall_score = 64', 1, 'A stores a completed report');
+insert into public.audit_jobs (organization_id, brand_id, requested_by, audit_type, launch_inputs)
+values (:'org_a', :'brand_a', auth.uid(), 'launch', '{"gst": "registered"}');
+select pg_temp.expect_count($$select * from public.audit_jobs where audit_type = 'launch' and website_url is null$$, 1, 'launch audit without a website');
 
 insert into public.tasks (organization_id, brand_id, title, created_by)
 values (:'org_a', :'brand_a', 'Collect catalogue CSV', auth.uid());

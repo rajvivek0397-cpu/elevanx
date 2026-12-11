@@ -11,6 +11,8 @@ import { AutoRefresh } from "@/components/audits/auto-refresh";
 import { PrintReportButton } from "@/components/audits/print-button";
 import { RunAuditButton } from "@/components/audits/run-audit-button";
 import { AreaScores, AreaSection, OverallScore, SalesLeakage, TopActions } from "@/components/audits/report";
+import { LaunchReportView } from "@/components/audits/launch-report";
+import { launchReportSchema } from "@/lib/validation/launch-readiness";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getAuditJob } from "@/lib/services/audits";
@@ -32,8 +34,12 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
   const job = await getAuditJob(supabase, ws, id);
   if (!job) notFound();
 
-  const parsed = job.report ? auditReportSchema.safeParse(job.report) : null;
+  const isLaunch = job.audit_type === "launch";
+  const parsed = job.report && !isLaunch ? auditReportSchema.safeParse(job.report) : null;
   const report = parsed?.success ? parsed.data : null;
+  const parsedLaunch = job.report && isLaunch ? launchReportSchema.safeParse(job.report) : null;
+  const launchReport = parsedLaunch?.success ? parsedLaunch.data : null;
+  const hasReport = !!(report || launchReport);
   const stalled = isStalledRun(job);
   const running = job.status === "running" && !stalled;
   const runnable = ws.canWrite && isAuditEngineConfigured() && canRunAudit(job);
@@ -48,7 +54,7 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           {runnable ? <RunAuditButton jobId={job.id} retry={job.status !== "queued"} size="md" /> : null}
-          {report ? <PrintReportButton /> : null}
+          {hasReport ? <PrintReportButton /> : null}
         </div>
       </div>
 
@@ -58,13 +64,17 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
         </div>
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0">
-            <p className="eyebrow mb-2 text-brand-600">Brand health report</p>
+            <p className="eyebrow mb-2 text-brand-600">{isLaunch ? "Launch readiness report" : "Brand health report"}</p>
             <h1 className="font-display text-3xl font-extrabold tracking-tight text-navy-900">{brandName}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-              <a href={job.website_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 hover:text-brand-600">
-                {hostnameOf(job.website_url)} <ExternalLink className="size-3.5 print:hidden" aria-hidden />
-              </a>
-              <span>·</span>
+              {job.website_url ? (
+                <>
+                  <a href={job.website_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 hover:text-brand-600">
+                    {hostnameOf(job.website_url)} <ExternalLink className="size-3.5 print:hidden" aria-hidden />
+                  </a>
+                  <span>·</span>
+                </>
+              ) : null}
               <span>{AUDIT_TYPE_LABELS[job.audit_type]} audit</span>
               <span>·</span>
               <span>{formatDateTime(job.completed_at ?? job.created_at)}</span>
@@ -73,7 +83,7 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
               </span>
             </p>
           </div>
-          {report ? <OverallScore score={job.overall_score} /> : null}
+          {hasReport ? <OverallScore score={job.overall_score} /> : null}
         </div>
       </header>
 
@@ -81,8 +91,9 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
         <Alert tone="info" className="mb-8">
           <span className="inline-flex items-center gap-2">
             <Loader2 className="size-4 animate-spin" aria-hidden />
-            <strong className="font-semibold">The audit is running.</strong> It reads the website, reviews product images and writes the report. This usually takes one to three
-            minutes; the page updates by itself.
+            <strong className="font-semibold">The audit is running.</strong>{" "}
+            {isLaunch ? "It reviews the checklist, product data and margins and writes the launch plan." : "It reads the website, reviews product images and writes the report."} This
+            usually takes one to three minutes; the page updates by itself.
           </span>
         </Alert>
       ) : null}
@@ -102,7 +113,7 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
           {isAuditEngineConfigured() ? "Use Run to start it." : "It will run once the AI key (ANTHROPIC_API_KEY) is added to the server settings."}
         </Alert>
       ) : null}
-      {job.status === "completed" && !report ? (
+      {job.status === "completed" && !hasReport ? (
         <Alert tone="error" className="mb-8">
           The stored report could not be read. Run a new audit for this brand.
         </Alert>
@@ -116,14 +127,14 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
               <CardBody>
                 <p className="text-sm leading-relaxed text-navy-800">{report.summary}</p>
                 <div className="mt-6">
-                  <AreaScores report={report} />
+                  <AreaScores areas={report.areas} />
                 </div>
               </CardBody>
             </Card>
             <Card className="lg:col-span-2 break-inside-avoid-page">
               <CardHeader title="Top actions" description="Highest-value fixes first" />
               <CardBody>
-                <TopActions report={report} />
+                <TopActions actions={report.top_actions} />
               </CardBody>
             </Card>
           </div>
@@ -182,6 +193,7 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
           </Card>
         </div>
       ) : null}
+      {launchReport ? <LaunchReportView report={launchReport} /> : null}
     </>
   );
 }

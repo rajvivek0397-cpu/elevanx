@@ -23,12 +23,16 @@ export const AUDIT_AREA_DESCRIPTIONS: Record<AuditAreaKey, string> = {
   marketplace_readiness: "How ready the range is for Amazon, Flipkart and other marketplaces.",
 };
 
-export const AUDIT_TYPES = ["basic", "advanced"] as const;
+export const AUDIT_TYPES = ["basic", "advanced", "launch"] as const;
 export type AuditType = (typeof AUDIT_TYPES)[number];
-export const AUDIT_TYPE_LABELS: Record<AuditType, string> = { basic: "Basic", advanced: "Advanced" };
+/** Audit types that read a website. */
+export const WEBSITE_AUDIT_TYPES = ["basic", "advanced"] as const;
+export type WebsiteAuditType = (typeof WEBSITE_AUDIT_TYPES)[number];
+export const AUDIT_TYPE_LABELS: Record<AuditType, string> = { basic: "Basic", advanced: "Advanced", launch: "Launch readiness" };
 export const AUDIT_TYPE_DESCRIPTIONS: Record<AuditType, string> = {
   basic: "Website only. Good for a first look or a prospect.",
   advanced: "Website plus the brand's product catalogue in ElevanX, with price checks against each SKU.",
+  launch: "For brands not online yet. Checks documents, catalogue, photos and margins, and plans the marketplace launch.",
 };
 
 export const severitySchema = z.enum(["critical", "high", "medium", "low"]);
@@ -99,7 +103,7 @@ export type AuditEvidenceSummary = z.infer<typeof auditEvidenceSummarySchema>;
 /** What is stored in audit_jobs.report. */
 export const auditReportSchema = auditModelOutputSchema.extend({
   version: z.literal(1),
-  audit_type: z.enum(AUDIT_TYPES),
+  audit_type: z.enum(WEBSITE_AUDIT_TYPES),
   models: z.object({ extraction: z.string(), analysis: z.string() }),
   generated_at: z.string(),
   evidence: auditEvidenceSummarySchema,
@@ -107,8 +111,8 @@ export const auditReportSchema = auditModelOutputSchema.extend({
 export type AuditReport = z.infer<typeof auditReportSchema>;
 
 /** Overall score: the mean of the areas that could be assessed, or null. */
-export function overallScore(areas: AuditModelOutput["areas"]): number | null {
-  const scores = AUDIT_AREA_KEYS.map((k) => areas[k]).filter((a) => a.assessed && a.score !== null).map((a) => a.score as number);
+export function overallScore(areas: Record<string, AuditArea>): number | null {
+  const scores = Object.values(areas).filter((a) => a.assessed && a.score !== null).map((a) => a.score as number);
   if (!scores.length) return null;
   return Math.round(scores.reduce((s, n) => s + n, 0) / scores.length);
 }

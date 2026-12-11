@@ -2,6 +2,7 @@ import "server-only";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
 import type { AuditRequest } from "@/lib/validation/audit";
+import type { Json } from "@/types/database";
 import { ServiceError, toServiceError } from "./errors";
 
 export async function listAuditJobs(supabase: ServerSupabase, ws: Workspace, limit = 50) {
@@ -34,14 +35,21 @@ export async function createAuditJob(supabase: ServerSupabase, ws: Workspace, in
   if (activeError) throw toServiceError(activeError, "check existing audits");
   if ((count ?? 0) > 0) throw new ServiceError(`${brand.name} already has an audit queued or running.`);
 
-  if (input.audit_type === "advanced") {
-    const { count: products, error: productsError } = await supabase
-      .from("products")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", ws.organization.id)
-      .eq("brand_id", input.brand_id);
-    if (productsError) throw toServiceError(productsError, "check the catalogue");
-    if (!products) throw new ServiceError(`An advanced audit compares the website with the catalogue, but ${brand.name} has no products yet. Import products or run a basic audit.`);
+  if (input.audit_type === "advanced" || input.audit_type === "launch") {
+    const [products, analyses] = await Promise.all([
+      supabase.from("products").select("id", { count: "exact", head: true }).eq("organization_id", ws.organization.id).eq("brand_id", input.brand_id),
+      supabase
+        .from("product_intelligence_runs")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", ws.organization.id)
+        .eq("brand_id", input.brand_id),
+    ]);
+    if (products.error) throw toServiceError(products.error, "check the catalogue");
+    if (analyses.error) throw toServiceError(analyses.error, "check product analyses");
+    if (input.audit_type === "advanced" && !products.count)
+      throw new ServiceError(`An advanced audit compares the website with the catalogue, but ${brand.name} has no products yet. Import products or run a basic audit.`);
+    if (input.audit_type === "launch" && !products.count && !analyses.count)
+      throw new ServiceError(`A launch readiness audit needs ${brand.name}'s SKU list. Upload their SKU sheet in Product Intelligence, or import products, first.`);
   }
 
   const { data, error } = await supabase
@@ -49,7 +57,8 @@ export async function createAuditJob(supabase: ServerSupabase, ws: Workspace, in
     .insert({
       organization_id: ws.organization.id,
       brand_id: input.brand_id,
-      website_url: input.website_url,
+      website_url: input.audit_type === "launch" ? null : input.website_url,
+      launch_inputs: input.audit_type === "launch" ? (input.launch as unknown as Json) : null,
       requested_by: ws.user.id,
       status: "queued",
       audit_type: input.audit_type,
@@ -93,7 +102,7 @@ export async function getAuditJob(supabase: ServerSupabase, ws: Workspace, id: s
   const { data, error } = await supabase
     .from("audit_jobs")
     .select(
-      "id, brand_id, website_url, status, audit_type, overall_score, report, model, pages_analyzed, error_message, created_at, started_at, completed_at, brands ( name, category, country )",
+      "id, brand_id, website_url, status, audit_type, launch_inputs, overall_score, report, model, pages_analyzed, error_message, created_at, started_at, completed_at, brands ( name, category, country )",
     )
     .eq("organization_id", ws.organization.id)
     .eq("id", id)
