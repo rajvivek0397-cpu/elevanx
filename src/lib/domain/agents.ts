@@ -1,6 +1,6 @@
 // Product roadmap for ElevanX AI agents. Brand Health Audit, Product
-// Intelligence, Content & Listing and Pricing & Market Intelligence run in beta;
-// the rest are not operational yet.
+// Intelligence, Content & Listing, Pricing & Market Intelligence and Inventory &
+// Warehouse run in beta; the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -104,11 +104,20 @@ export const AGENTS: AgentDefinition[] = [
   },
   {
     slug: "inventory-management",
-    name: "Inventory Management",
-    summary: "Tracks stock levels across channels and warns before SKUs run out.",
-    plannedCapabilities: ["Stock-out alerts", "Reorder suggestions", "Channel allocation view"],
-    status: "planned",
-    needs: ["Inventory feed per channel"],
+    href: "/inventory",
+    usesClaude: true,
+    name: "Inventory & Warehouse",
+    summary: "Reads Amazon FBA, Flipkart and own-warehouse stock reports with sales history to show days of cover, stock-out alerts, reorder and FBA plans, ageing stock and count mismatches.",
+    plannedCapabilities: [
+      "FBA, Flipkart and own-warehouse stock by SKU and location, from Excel or CSV reports (no live marketplace connection yet)",
+      "Stock ageing, days of cover and stock-out dates",
+      "Simple demand forecast from uploaded sales history",
+      "Reorder quantities and what to send to Amazon FBA or Flipkart",
+      "Warehouse reconciliation: system vs physical counts, SKUs missing from reports",
+      "AI inventory summary and action list",
+    ],
+    status: "beta",
+    needs: ["Stock reports (Excel or CSV)", "Sales history (Excel or CSV)", "Claude API key for the report"],
   },
   {
     slug: "marketplace-performance",

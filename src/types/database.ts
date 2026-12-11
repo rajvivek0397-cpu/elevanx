@@ -520,6 +520,201 @@ export type Database = {
           },
         ];
       };
+      inventory_settings: {
+        Row: {
+          brand_id: string;
+          organization_id: string;
+          settings: Json;
+          updated_by: string | null;
+        } & Timestamps;
+        Insert: { brand_id: string; organization_id: string; settings: Json; updated_by?: string | null; updated_at?: string };
+        Update: { settings?: Json; updated_by?: string | null; updated_at?: string };
+        Relationships: [
+          {
+            foreignKeyName: "inventory_settings_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: true;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      inventory_uploads: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          kind: "stock" | "sales";
+          source: "amazon" | "flipkart" | "warehouse" | "website" | "other" | "mixed";
+          file_name: string;
+          row_count: number;
+          sku_count: number;
+          as_of: string | null;
+          period_start: string | null;
+          period_end: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          brand_id: string;
+          kind: "stock" | "sales";
+          source: "amazon" | "flipkart" | "warehouse" | "website" | "other" | "mixed";
+          file_name: string;
+          row_count: number;
+          sku_count: number;
+          as_of?: string | null;
+          period_start?: string | null;
+          period_end?: string | null;
+          created_by: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "inventory_uploads_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      inventory_stock: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          source: "amazon" | "flipkart" | "warehouse" | "other";
+          location: string | null;
+          sku: string;
+          name: string | null;
+          available: number;
+          inbound: number;
+          reserved: number;
+          unsellable: number;
+          age_0_90: number | null;
+          age_91_180: number | null;
+          age_181_365: number | null;
+          age_365_plus: number | null;
+          received_on: string | null;
+          book_qty: number | null;
+          counted_qty: number | null;
+          unit_cost: number | null;
+          lead_time_days: number | null;
+          moq: number | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          source: "amazon" | "flipkart" | "warehouse" | "other";
+          location?: string | null;
+          sku: string;
+          name?: string | null;
+          available: number;
+          inbound?: number;
+          reserved?: number;
+          unsellable?: number;
+          age_0_90?: number | null;
+          age_91_180?: number | null;
+          age_181_365?: number | null;
+          age_365_plus?: number | null;
+          received_on?: string | null;
+          book_qty?: number | null;
+          counted_qty?: number | null;
+          unit_cost?: number | null;
+          lead_time_days?: number | null;
+          moq?: number | null;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "inventory_stock_upload_id_organization_id_fkey";
+            columns: ["upload_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "inventory_uploads";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "inventory_stock_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      inventory_sales: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          sku: string;
+          channel: "amazon" | "flipkart" | "website" | "other";
+          sold_on: string;
+          units: number;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          sku: string;
+          channel: "amazon" | "flipkart" | "website" | "other";
+          sold_on: string;
+          units: number;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "inventory_sales_upload_id_organization_id_fkey";
+            columns: ["upload_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "inventory_uploads";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "inventory_sales_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      inventory_reports: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model?: string | null;
+          created_by: string;
+        };
+        Update: { report?: Json; inputs_hash?: string; ai_model?: string | null; created_by?: string | null; updated_at?: string };
+        Relationships: [
+          {
+            foreignKeyName: "inventory_reports_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: true;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
       activity_log: {
         Row: {
           id: number;
