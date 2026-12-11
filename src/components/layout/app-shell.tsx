@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Bot, Building2, LayoutDashboard, LogOut, Menu, Package, ScanSearch, X } from "lucide-react";
+import { Bot, Building2, FileSearch, LayoutDashboard, LogOut, Menu, Package, ScanSearch, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { signOut } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
@@ -18,7 +18,13 @@ const NAV = [
       { href: "/audits", label: "Brand audits", icon: ScanSearch },
     ],
   },
-  { section: "Intelligence", items: [{ href: "/agents", label: "AI agents", icon: Bot }] },
+  {
+    section: "Intelligence",
+    items: [
+      { href: "/intelligence", label: "Product intelligence", icon: FileSearch },
+      { href: "/agents", label: "AI agents", icon: Bot },
+    ],
+  },
 ];
 
 type ShellProps = {

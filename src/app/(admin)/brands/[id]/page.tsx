@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, Mail, Package, Pencil, Phone, ScanSearch, User } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileSearch, Mail, Package, Pencil, Phone, ScanSearch, User } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -14,6 +14,8 @@ import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getBrand, getBrandSummary } from "@/lib/services/brands";
 import { listTasks } from "@/lib/services/tasks";
+import { listIntelligenceRuns } from "@/lib/services/product-intelligence";
+import { ScorePill } from "@/components/intelligence/score";
 import { canDeleteBrands, countryName } from "@/lib/domain/constants";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/domain/format";
 import { uuidSchema } from "@/lib/validation/shared";
@@ -27,7 +29,11 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
   const supabase = await createClient();
   const brand = await getBrand(supabase, ws, id);
   if (!brand) notFound();
-  const [summary, tasks] = await Promise.all([getBrandSummary(supabase, ws, id), listTasks(supabase, ws, { brandId: id })]);
+  const [summary, tasks, analyses] = await Promise.all([
+    getBrandSummary(supabase, ws, id),
+    listTasks(supabase, ws, { brandId: id }),
+    listIntelligenceRuns(supabase, ws, { brandId: id, limit: 3 }),
+  ]);
 
   return (
     <>
@@ -155,6 +161,38 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
                 <p className="text-muted">No contact added.</p>
               )}
             </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Product intelligence"
+              action={
+                ws.canWrite ? (
+                  <ButtonLink href={`/intelligence/new?brand=${brand.id}`} variant="ghost" size="sm">
+                    <FileSearch className="size-4" aria-hidden /> Analyse SKUs
+                  </ButtonLink>
+                ) : null
+              }
+            />
+            {analyses.length ? (
+              <ul className="divide-y divide-line">
+                {analyses.map((a) => (
+                  <li key={a.id}>
+                    <Link href={`/intelligence/${a.id}`} className="flex items-center justify-between gap-2 px-5 py-3 text-sm hover:bg-canvas/60">
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-navy-900">{a.file_name}</span>
+                        <span className="text-xs text-muted">
+                          {formatNumber(a.sku_count)} SKUs · {formatDateTime(a.created_at)}
+                        </span>
+                      </span>
+                      <ScorePill score={a.averageReadiness} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-5 py-6 text-center text-sm text-muted">No SKU sheet analysed yet.</p>
+            )}
           </Card>
 
           <Card>

@@ -221,6 +221,101 @@ export type Database = {
           },
         ];
       };
+      product_intelligence_runs: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          file_name: string;
+          sku_count: number;
+          status: Database["public"]["Enums"]["pi_run_status"];
+          summary: Json;
+          insights: Json | null;
+          ai_model: string | null;
+          ai_error: string | null;
+          created_by: string | null;
+          completed_at: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          file_name: string;
+          sku_count: number;
+          summary: Json;
+          created_by: string;
+          status?: "analysed";
+        };
+        Update: {
+          status?: Database["public"]["Enums"]["pi_run_status"];
+          insights?: Json | null;
+          ai_model?: string | null;
+          ai_error?: string | null;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_intelligence_runs_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      product_intelligence_items: {
+        Row: {
+          id: string;
+          organization_id: string;
+          run_id: string;
+          brand_id: string;
+          line: number;
+          sku: string;
+          name: string;
+          attributes: Json;
+          completeness: number;
+          readiness: number;
+          missing: string[];
+          issues: Json;
+          content_hash: string;
+          ai: Json | null;
+          ai_model: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          run_id: string;
+          brand_id: string;
+          line: number;
+          sku: string;
+          name: string;
+          attributes: Json;
+          completeness: number;
+          readiness: number;
+          missing: string[];
+          issues: Json;
+          content_hash: string;
+        };
+        Update: {
+          ai?: Json | null;
+          ai_model?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_intelligence_items_run_id_organization_id_fkey";
+            columns: ["run_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "product_intelligence_runs";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "product_intelligence_items_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
       activity_log: {
         Row: {
           id: number;
@@ -256,6 +351,7 @@ export type Database = {
       onboarding_status: "not_started" | "in_progress" | "completed" | "on_hold";
       audit_job_status: "queued" | "running" | "completed" | "failed" | "cancelled";
       task_status: "open" | "in_progress" | "done";
+      pi_run_status: "analysed" | "ai_running" | "completed" | "failed";
       // Not a Postgres enum (a CHECK constraint), listed here for typing.
       activity_entity: "brand" | "product" | "product_import" | "audit_job" | "task" | "organization";
     };

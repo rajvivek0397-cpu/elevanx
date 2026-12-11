@@ -11,5 +11,7 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/local-auth-stub.sql
 for f in supabase/migrations/*.sql; do
   psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f"
 done
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/rls_test.sql
+for t in supabase/tests/*_test.sql; do
+  psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$t"
+done
 dropdb "$DB"
