@@ -1,6 +1,8 @@
 -- ElevanX database update for 11 December 2026, as ONE statement.
 --
 -- Use this if the Supabase SQL Editor says "Only singular query allowed".
+-- If it instead says "Expected: an SQL statement, found: do", your SQL tool
+-- does not accept DO blocks: use 2026-12-11-product-intelligence-step-by-step.sql.
 -- It applies these two migrations, skipping any that is already applied:
 --   20261211000000_brand_health_audit_results.sql
 --   20261211100000_product_intelligence.sql
