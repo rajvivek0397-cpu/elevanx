@@ -1,0 +1,10 @@
+item-name,seller-sku,asin1,price,quantity,fulfillment-channel,status,Reason
+Sample Steelnest Steel Lunch Box 3 Containers 900 ml,SAMPLE-ST-001,B0SAMPLE001,899,,AMAZON_IN,Active,
+Sample Steelnest Insulated Steel Water Bottle 1 Litre,SAMPLE-ST-002,B0SAMPLE002,649,0,DEFAULT,Inactive (Out of Stock),
+Sample Steelnest Steel Kadai,SAMPLE-ST-003,B0SAMPLE003,1799,,AMAZON_IN,Active,
+Sample Steelnest Masala Box 7 Containers,SAMPLE-ST-004,B0SAMPLE004,599,,AMAZON_IN,Active,
+Sample Steelnest Copper Water Jug 1.5 Litre,SAMPLE-ST-005,B0SAMPLE005,699,,AMAZON_IN,Active,
+Sample Steelnest Non-Stick Dosa Tawa 28 cm,SAMPLE-ST-006,B0SAMPLE006,999,,AMAZON_IN,Active,
+Sample Steelnest Glass Storage Jars,SAMPLE-ST-007,B0SAMPLE007,499,,AMAZON_IN,Search Suppressed,Main image does not have a pure white background
+Sample Steelnest Steel Lunch Box 900 ml (variant),SAMPLE-ST-008,B0SAMPLE008,849,,AMAZON_IN,Incomplete,Missing required attribute: brand name
+Sample Steelnest Pressure Cooker 3 Litre,SAMPLE-ST-009,B0SAMPLE009,1899,,AMAZON_IN,Active,

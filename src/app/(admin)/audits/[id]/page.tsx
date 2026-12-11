@@ -143,7 +143,7 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
             <AreaSection key={key} id={`area-${key}`} title={AUDIT_AREA_LABELS[key]} description={AUDIT_AREA_DESCRIPTIONS[key]} area={report.areas[key]} />
           ))}
 
-          <SalesLeakage report={report} />
+          <SalesLeakage report={report} uploadHref={`/audits/marketplace/${job.brand_id}`} />
 
           <Card className="break-inside-avoid-page">
             <CardHeader title="What the audit looked at" description="Measured by ElevanX, not estimated" />

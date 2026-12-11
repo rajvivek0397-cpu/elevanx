@@ -6,6 +6,7 @@ import { auditModelOutputSchema, type AuditModelOutput, type WebsiteAuditType } 
 import type { PricingAnalysis, CatalogueProduct } from "@/lib/domain/audit-pricing";
 import type { AuditEngineConfig } from "./config";
 import type { SiteEvidence } from "./collect";
+import type { MarketplaceLeakage } from "@/lib/validation/marketplace-leakage";
 
 // Two model calls:
 // 1. A fast, low-cost model looks at the product images and pages and writes
@@ -49,8 +50,9 @@ Write a brand health report from the evidence supplied. Rules:
 - Use only the supplied evidence. Every finding's "evidence" field must point to something in it (a page URL, product, measured number or image observation). Never invent products, prices, reviews, traffic or sales figures.
 - All price numbers were measured by code. Quote them as given; do not recompute them.
 - Score each area 0-100 (higher is healthier). If the evidence is too thin to judge an area, set assessed=false and score=null and say why in limitations. A basic audit has no catalogue, so judge pricing from the website alone.
-- Sales leakage: list qualitative signals only (stock-outs, dead ends, missing calls to action, missing trust or policy pages). Never estimate lost revenue, conversion or RTO; that needs traffic and order data the audit does not have.
-- Marketplace readiness: judge how ready the range and content are for Indian marketplaces (titles, specs, image standards, MRP display, existing marketplace presence).
+- Sales leakage: list the signals you can see (stock-outs, dead ends, missing calls to action, missing trust or policy pages). Never estimate lost revenue, conversion or RTO yourself.
+- When measured_marketplace_leakage is supplied, it was worked out by code from the brand's own Amazon and Flipkart seller reports. Add sales_leakage_signals for its biggest items (suppressed or inactive listings, out of stock listings, lost buy box, prices below the price list or above MRP) and quote its rupee figures exactly as given, as "about ₹X a month", saying when a figure is marked as an estimate. Do not add figures up differently, extrapolate to a year, or invent other amounts.
+- Marketplace readiness: judge how ready the range and content are for Indian marketplaces (titles, specs, image standards, MRP display, existing marketplace presence). When marketplace reports are supplied, also judge the health of the live listings from them (share of listings active, suppressed, out of stock, buy box).
 - Write for a brand's onboarding manager: plain English, specific, actionable. Use ₹ for rupees.
 - Severity: critical = blocks sales or breaks the law (e.g. price above MRP); high = clearly costs sales; medium = noticeable gap; low = polish.`;
 
@@ -132,6 +134,8 @@ export type AnalysisInput = {
   evidence: SiteEvidence;
   catalogue: CatalogueProduct[];
   pricing: PricingAnalysis;
+  /** Sales leakage from uploaded marketplace reports, or null when there are none. */
+  marketplace?: MarketplaceLeakage | null;
 };
 
 export async function analyseBrand(config: AuditEngineConfig, input: AnalysisInput): Promise<{ output: AuditModelOutput; extraction: Extraction }> {
@@ -186,6 +190,21 @@ export async function analyseBrand(config: AuditEngineConfig, input: AnalysisInp
           },
         }
       : {}),
+    ...(input.marketplace
+      ? {
+          measured_marketplace_leakage: {
+            note: "Measured by code from the brand's uploaded Amazon/Flipkart reports. Rupees per 30 days. Quote as given.",
+            marketplaces: input.marketplace.marketplaces,
+            total_per_month: input.marketplace.monthly_loss,
+            from_own_sales_per_month: input.marketplace.monthly_loss_measured,
+            estimated_per_month: input.marketplace.monthly_loss_estimated,
+            by_problem: input.marketplace.by_kind,
+            biggest_items: input.marketplace.items.slice(0, 30),
+            more_items_not_shown: Math.max(0, input.marketplace.items.length - 30) + input.marketplace.items_omitted,
+            notes: input.marketplace.notes,
+          },
+        }
+      : { measured_marketplace_leakage: null }),
     image_and_page_observations: extraction,
   };
 
