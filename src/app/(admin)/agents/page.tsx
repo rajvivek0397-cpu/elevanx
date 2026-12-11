@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Brain, Construction } from "lucide-react";
+import { AlertTriangle, ArrowRight, Brain, CheckCircle2, Construction } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
 import { HeroStats, PageHeader } from "@/components/ui/page-header";
@@ -8,12 +8,14 @@ import { AgentStatusBadge } from "@/components/status-badges";
 import { AGENTS } from "@/lib/domain/agents";
 import { AGENT_ICONS } from "@/components/agents/agent-icons";
 import { requireWorkspace } from "@/lib/auth/session";
+import { isClaudeConfigured } from "@/lib/ai/claude";
 
 export const metadata: Metadata = { title: "AI agents" };
 
 
 export default async function AgentsPage() {
   await requireWorkspace();
+  const claudeReady = isClaudeConfigured();
   const inDevelopment = AGENTS.filter((a) => a.status === "in_development").length;
   const runnable = AGENTS.filter((a) => a.status === "beta" || a.status === "live");
   const planned = AGENTS.filter((a) => a.status === "planned").length;
@@ -66,14 +68,23 @@ export default async function AgentsPage() {
               <p className="mt-4 text-xs text-muted">{agent.status === "beta" || agent.status === "live" ? "Needs" : "Will need"}: {agent.needs.join(", ")}</p>
 
               <div className="mt-auto pt-5">
-                {agent.slug === "brand-health-audit" ? (
-                  <Link href="/audits" className="text-sm font-medium text-brand-600 hover:text-brand-700">
-                    Open audit workspace →
-                  </Link>
-                ) : agent.slug === "product-intelligence" ? (
-                  <Link href="/intelligence" className="text-sm font-medium text-brand-600 hover:text-brand-700">
-                    Open product intelligence →
-                  </Link>
+                {agent.href && (agent.status === "beta" || agent.status === "live") ? (
+                  <div className="space-y-2">
+                    {agent.usesClaude ? (
+                      claudeReady ? (
+                        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                          <CheckCircle2 className="size-3.5" aria-hidden /> Ready: Claude API key connected
+                        </p>
+                      ) : (
+                        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                          <AlertTriangle className="size-3.5" aria-hidden /> AI steps off: add ANTHROPIC_API_KEY on the server
+                        </p>
+                      )
+                    ) : null}
+                    <Link href={agent.href} className="flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
+                      Open {agent.name} <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                  </div>
                 ) : (
                   <button type="button" disabled className="inline-flex cursor-not-allowed items-center gap-1.5 text-sm text-muted">
                     <Construction className="size-4" aria-hidden /> Not available yet
