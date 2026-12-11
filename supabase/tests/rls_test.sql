@@ -78,6 +78,19 @@ select pg_temp.expect_error(
   format($$insert into public.audit_jobs (organization_id, brand_id, website_url, requested_by, status) values (%L, %L, 'https://example.com', auth.uid(), 'completed')$$, :'org_a', :'brand_a'),
   'audit job cannot be created as completed');
 
+-- Audit results: only a completed job may carry a report, scores stay in range.
+select pg_temp.expect_error(
+  $$update public.audit_jobs set report = '{"summary": "x"}'::jsonb$$,
+  'report cannot be stored on a queued job');
+select pg_temp.expect_error(
+  $$update public.audit_jobs set status = 'completed', overall_score = 140, report = '{}'::jsonb$$,
+  'overall score must be 0-100');
+select pg_temp.expect_error(
+  $$update public.audit_jobs set audit_type = 'premium'$$,
+  'audit type must be basic or advanced');
+update public.audit_jobs set status = 'completed', overall_score = 64, report = '{"summary": "ok"}'::jsonb, completed_at = now();
+select pg_temp.expect_count('select * from public.audit_jobs where overall_score = 64', 1, 'A stores a completed report');
+
 insert into public.tasks (organization_id, brand_id, title, created_by)
 values (:'org_a', :'brand_a', 'Collect catalogue CSV', auth.uid());
 
@@ -109,7 +122,7 @@ select public.create_organization('Another Agency') as org_b \gset
 select pg_temp.expect_count('select * from public.organizations', 1, 'B sees only own org');
 select pg_temp.expect_count('select * from public.brands', 0, 'B cannot see A brands');
 select pg_temp.expect_count('select * from public.products', 0, 'B cannot see A products');
-select pg_temp.expect_count('select * from public.audit_jobs', 0, 'B cannot see A audits');
+select pg_temp.expect_count('select * from public.audit_jobs', 0, 'B cannot see A audits or their reports');
 select pg_temp.expect_count('select * from public.tasks', 0, 'B cannot see A tasks');
 select pg_temp.expect_count('select * from public.activity_log', 0, 'B cannot see A activity');
 select pg_temp.expect_count('select * from public.organization_members', 1, 'B sees only own membership');

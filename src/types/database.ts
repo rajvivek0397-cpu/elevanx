@@ -162,6 +162,11 @@ export type Database = {
           error_message: string | null;
           started_at: string | null;
           completed_at: string | null;
+          audit_type: "basic" | "advanced";
+          overall_score: number | null;
+          report: Json | null;
+          model: string | null;
+          pages_analyzed: number | null;
         } & Timestamps;
         Insert: {
           organization_id: string;
@@ -169,12 +174,17 @@ export type Database = {
           website_url: string;
           requested_by: string;
           status?: "queued";
+          audit_type?: "basic" | "advanced";
         };
         Update: {
           status?: Database["public"]["Enums"]["audit_job_status"];
           error_message?: string | null;
           started_at?: string | null;
           completed_at?: string | null;
+          overall_score?: number | null;
+          report?: Json | null;
+          model?: string | null;
+          pages_analyzed?: number | null;
         };
         Relationships: [
           {

@@ -87,3 +87,16 @@ body {
     radial-gradient(120% 40% at 0% 100%, rgba(247, 107, 21, 0.18) 0%, rgba(247, 107, 21, 0) 70%),
     linear-gradient(180deg, #0b1b3f 0%, #050d24 100%);
 }
+
+/* Printed audit reports: keep colours on meters and badges, use the full page. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
