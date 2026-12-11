@@ -143,7 +143,11 @@ export function CsvImporter({ brands, defaultBrandId }: { brands: { id: string; 
               id="import-file"
               type="file"
               accept={SHEET_ACCEPT}
-              onChange={(e) => onFile(e.target.files?.[0])}
+              onChange={(e) => {
+                // Clear the chooser so picking the same file again (after fixing it, or after an error) still uploads it.
+                void onFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
               className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
             />
           </Field>

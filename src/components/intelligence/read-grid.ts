@@ -1,19 +1,20 @@
 import Papa from "papaparse";
 
 /** File types every uploader reads: Excel, CSV, and the tab-separated .txt/.tsv reports Amazon and Flipkart download. */
-export const SHEET_ACCEPT = ".xlsx,.csv,.txt,.tsv,text/csv,text/plain,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+export const SHEET_ACCEPT = ".xlsx,.xls,.csv,application/vnd.ms-excel,.txt,.tsv,text/csv,text/plain,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /**
  * Checks the file's name before reading it. Returns a message to show, or null when the file can be read.
+ * An .xls name is let through: many seller-hub ".xls" downloads are really .xlsx or a web page table, and
+ * readSheets explains what to do when it is a true old-style Excel file.
  * Some marketplace downloads keep an upper-case or doubled extension (REPORT.CSV, report.csv.txt), which is fine.
  */
 export function checkSheetFile(file: File, maxBytes: number): string | null {
   const name = file.name.toLowerCase();
-  if (/\.xls$/.test(name)) return 'This is an old Excel file (.xls). Open it in Excel, choose File > Save As, pick "Excel Workbook (.xlsx)" or "CSV", and upload that file.';
   if (/\.(numbers|ods)$/.test(name)) return "Export this file as Excel (.xlsx) or CSV first (File > Export To), then upload that file.";
   if (/\.(zip|gz)$/.test(name)) return "This file is compressed. Unzip it first (double-click it), then upload the .csv, .txt or .xlsx file inside.";
   if (/\.pdf$/.test(name)) return "PDF files can't be read. Download the report as CSV or Excel from the marketplace instead.";
-  if (!/\.(csv|xlsx|txt|tsv)$/.test(name)) return "Please choose an Excel (.xlsx), CSV, or tab-separated .txt file.";
+  if (!/\.(csv|xlsx|xls|txt|tsv)$/.test(name)) return "Please choose an Excel (.xlsx or .xls), CSV, or tab-separated .txt file.";
   if (file.size === 0) return "This file is empty. Download it again from the marketplace, then upload it.";
   if (file.size > maxBytes)
     return `The file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the limit here is ${Math.round(maxBytes / 1024 / 1024)} MB. Download a shorter date range, or split the file.`;
@@ -63,32 +64,80 @@ export function parseTextGrid(text: string): unknown[][] {
 
 const looksLikeZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b;
 const looksLikeOldExcel = (b: Uint8Array) => b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0;
-const looksLikeHtml = (text: string) => /^\s*<(!doctype|html|table)/i.test(text);
+const looksLikeHtml = (text: string) => /^\s*(<\?xml[^>]*>\s*)?<(!doctype|html|table|head|body|meta)/i.test(text) && /<table/i.test(text);
 
-/** Reads an .xlsx, .csv, .txt or .tsv file in the browser into a grid of cells. */
-export async function readGrid(file: File): Promise<unknown[][]> {
+const OLD_EXCEL_MESSAGE =
+  "this is an old-style Excel file (.xls), which can't be read here. Open it in Excel (or Google Sheets), choose File > Save As (or Download), pick \"Excel Workbook (.xlsx)\" or \"CSV\", and upload that new file";
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const decodeEntities = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === "#") return String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+    return ENTITIES[e.toLowerCase()] ?? m;
+  });
+
+/**
+ * Reads the tables of a web page. Some seller hubs export "Excel" files that are really an HTML
+ * table with an .xls name; Excel opens them, so sellers expect them to upload too.
+ */
+export function parseHtmlTables(html: string): unknown[][][] {
+  const tables = html.match(/<table[\s\S]*?<\/table>/gi) ?? [];
+  return tables.map((table) =>
+    (table.match(/<tr[\s\S]*?<\/tr>/gi) ?? []).map((tr) =>
+      (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) ?? []).map((cell) =>
+        decodeEntities(
+          cell
+            .replace(/<br\s*\/?>/gi, "\n")
+            .replace(/<[^>]+>/g, "")
+            .replace(/[ \t\r\n]+/g, " "),
+        ).trim(),
+      ),
+    ),
+  );
+}
+
+/**
+ * Reads every sheet of a file. A CSV or text file has one sheet. Goes by the file's contents, not
+ * only its name: seller hubs sometimes give Excel files a .csv or .xls name and the other way round.
+ */
+export async function readSheets(file: File): Promise<unknown[][][]> {
   const bytes = new Uint8Array(await file.arrayBuffer());
-
-  // Go by the file's contents, not only its name: marketplaces sometimes name Excel files .csv and the other way round.
-  if (looksLikeOldExcel(bytes)) {
-    throw new Error("this is an old Excel (.xls) file with a new name. Open it in Excel, choose File > Save As > Excel Workbook (.xlsx), and upload that file");
-  }
+  if (looksLikeOldExcel(bytes)) throw new Error(OLD_EXCEL_MESSAGE);
   if (looksLikeZip(bytes)) {
     const { default: readXlsxFile } = await import("read-excel-file/universal-single-thread");
-    let sheets: Awaited<ReturnType<typeof readXlsxFile>>;
     try {
-      sheets = await readXlsxFile(file);
+      const sheets = await readXlsxFile(file);
+      return sheets.map((s) => s.data as unknown[][]);
     } catch {
       throw new Error("this doesn't look like a normal Excel file (it may be a .zip, or password-protected). Open it in Excel, choose File > Save As > CSV, and upload that file");
     }
-    // Use the sheet with the most rows: templates often start with an instructions tab.
-    const best = sheets.reduce((a, b) => (b.data.length > a.data.length ? b : a), sheets[0]);
-    return (best?.data ?? []) as unknown[][];
   }
-  // Anything else is text, including CSV files that were renamed to .xlsx.
+  // Anything else is text: CSV, tab-separated .txt, CSV renamed to .xlsx, or a web page saved as .xls.
   const text = decodeText(bytes);
   if (looksLikeHtml(text)) {
-    throw new Error("this file is a web page saved with a spreadsheet name, not a real spreadsheet. Open it in Excel, choose File > Save As > Excel Workbook (.xlsx), and upload that file");
+    const tables = parseHtmlTables(text).filter((t) => t.length);
+    if (tables.length) return tables;
+    throw new Error("this file is a web page, not a spreadsheet. Download the report again as CSV or Excel");
   }
-  return parseTextGrid(text);
+  return [parseTextGrid(text)];
+}
+
+/**
+ * Reads an .xlsx, .xls-named web page, .csv, .txt or .tsv file into a grid of cells.
+ * With several sheets, it picks the one with the highest score (by default the one with most rows:
+ * templates often start with an instructions tab).
+ */
+export async function readGrid(file: File, score: (grid: unknown[][]) => number = (g) => g.length): Promise<unknown[][]> {
+  const sheets = await readSheets(file);
+  if (sheets.length <= 1) return sheets[0] ?? [];
+  let best = sheets[0];
+  let bestScore = -Infinity;
+  for (const sheet of sheets) {
+    const sc = score(sheet);
+    if (sc > bestScore) {
+      best = sheet;
+      bestScore = sc;
+    }
+  }
+  return best;
 }

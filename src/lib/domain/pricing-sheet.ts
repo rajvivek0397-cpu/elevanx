@@ -72,6 +72,9 @@ const ymd = (y: string, m: number | string, d: string) => {
   const month = Number(m);
   const day = Number(d);
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  // Reject days that don't exist (31 April, 30 February): the database would refuse them.
+  const check = new Date(Date.UTC(Number(year), month - 1, day));
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 };
 
