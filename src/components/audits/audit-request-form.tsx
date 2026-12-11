@@ -142,9 +142,18 @@ export function AuditRequestForm({ brands, defaultBrandId, engineReady }: { bran
           <p className="text-xs text-muted">The audit also uses the brand&apos;s latest Product Intelligence analysis and any SKU costs from Pricing Intelligence.</p>
         </fieldset>
       ) : (
-        <Field label="Website URL" htmlFor="audit-url" error={fe?.website_url} hint="Filled from the brand profile. You can change it for this audit." required>
-        <Input id="audit-url" name="website_url" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" required invalid={!!fe?.website_url} />
-      </Field>
+        <>
+          <Field label="Website URL" htmlFor="audit-url" error={fe?.website_url} hint="Filled from the brand profile. You can change it for this audit." required>
+            <Input id="audit-url" name="website_url" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" required invalid={!!fe?.website_url} />
+          </Field>
+          <p className="text-xs text-muted">
+            Any Amazon and Flipkart reports uploaded for the brand in{" "}
+            <a href={brandId ? `/audits/marketplace/${brandId}` : "/audits/marketplace"} className="font-medium text-brand-600 hover:text-brand-700">
+              Marketplace reports
+            </a>{" "}
+            are used too, for lost sales in rupees.
+          </p>
+        </>
       )}
       <SubmitButton className="w-full" pendingText={engineReady ? "Starting…" : "Queuing…"}>
         {engineReady ? "Run audit" : "Queue audit"}
