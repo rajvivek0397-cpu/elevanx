@@ -10,6 +10,8 @@
 -- For each step, in order: copy only the lines between START and END,
 -- paste them into an empty query box, press Run, wait for Success.
 -- Step 3 is long: copy all of it, down to the line that ends in ");".
+-- No line in this file is longer than 100 characters, so nothing gets cut
+-- off when it is copied.
 -- Every step is safe to run again: if you're not sure a step worked, just
 -- run it once more.
 
@@ -52,7 +54,8 @@ select elevanx_setup.run($elevanx$
 -- and composite foreign keys so a row can't point at another tenant's data.
 
 alter table public.marketplace_report_uploads
-  add column if not exists daily_rows integer not null default 0 check (daily_rows >= 0);
+  add column if not exists daily_rows integer not null default 0
+    check (daily_rows >= 0);
 
 create index if not exists marketplace_report_uploads_period_idx
   on public.marketplace_report_uploads (brand_id, marketplace, kind, period_end desc);
@@ -63,13 +66,16 @@ create table if not exists public.marketplace_sales_daily (
   brand_id uuid not null,
   upload_id uuid not null,
   marketplace text not null check (marketplace in ('amazon', 'flipkart')),
-  sku text not null check (char_length(sku) between 1 and 64 and sku = upper(btrim(sku))),
+  sku text not null
+    check (char_length(sku) between 1 and 64 and sku = upper(btrim(sku))),
   day date not null,
   -- Units sold and not cancelled or returned, and their sales in rupees.
   units integer not null default 0 check (units between 0 and 10000000),
   revenue numeric(14, 2) check (revenue is null or revenue >= 0),
-  cancelled_units integer not null default 0 check (cancelled_units between 0 and 10000000),
-  returned_units integer not null default 0 check (returned_units between 0 and 10000000),
+  cancelled_units integer not null default 0
+    check (cancelled_units between 0 and 10000000),
+  returned_units integer not null default 0
+    check (returned_units between 0 and 10000000),
   created_at timestamptz not null default now(),
   foreign key (upload_id, organization_id)
     references public.marketplace_report_uploads (id, organization_id) on delete cascade,
@@ -77,9 +83,11 @@ create table if not exists public.marketplace_sales_daily (
     references public.brands (id, organization_id) on delete cascade
 );
 
-create index if not exists marketplace_sales_daily_brand_idx on public.marketplace_sales_daily (brand_id, marketplace, day);
+create index if not exists marketplace_sales_daily_brand_idx
+  on public.marketplace_sales_daily (brand_id, marketplace, day);
 
-create index if not exists marketplace_sales_daily_upload_idx on public.marketplace_sales_daily (upload_id);
+create index if not exists marketplace_sales_daily_upload_idx
+  on public.marketplace_sales_daily (upload_id);
 
 create table if not exists public.marketplace_health_checks (
   id uuid primary key default gen_random_uuid(),
@@ -88,15 +96,22 @@ create table if not exists public.marketplace_health_checks (
   marketplace text not null check (marketplace in ('amazon', 'flipkart')),
   checked_on date not null,
   -- Seller (store) rating and average product rating, out of 5.
-  seller_rating numeric(3, 2) check (seller_rating is null or seller_rating between 0 and 5),
-  product_rating numeric(3, 2) check (product_rating is null or product_rating between 0 and 5),
-  ratings_count integer check (ratings_count is null or ratings_count between 0 and 100000000),
+  seller_rating numeric(3, 2)
+    check (seller_rating is null or seller_rating between 0 and 5),
+  product_rating numeric(3, 2)
+    check (product_rating is null or product_rating between 0 and 5),
+  ratings_count integer
+    check (ratings_count is null or ratings_count between 0 and 100000000),
   -- Percentages as shown in Seller Central / Seller Hub.
-  order_defect_pct numeric(5, 2) check (order_defect_pct is null or order_defect_pct between 0 and 100),
-  cancellation_pct numeric(5, 2) check (cancellation_pct is null or cancellation_pct between 0 and 100),
-  late_dispatch_pct numeric(5, 2) check (late_dispatch_pct is null or late_dispatch_pct between 0 and 100),
+  order_defect_pct numeric(5, 2)
+    check (order_defect_pct is null or order_defect_pct between 0 and 100),
+  cancellation_pct numeric(5, 2)
+    check (cancellation_pct is null or cancellation_pct between 0 and 100),
+  late_dispatch_pct numeric(5, 2)
+    check (late_dispatch_pct is null or late_dispatch_pct between 0 and 100),
   -- Amazon Account Health Rating, 0 to 1000.
-  account_health_score integer check (account_health_score is null or account_health_score between 0 and 1000),
+  account_health_score integer
+    check (account_health_score is null or account_health_score between 0 and 1000),
   note text check (note is null or char_length(note) <= 300),
   created_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
@@ -104,7 +119,8 @@ create table if not exists public.marketplace_health_checks (
     references public.brands (id, organization_id) on delete cascade
 );
 
-create index if not exists marketplace_health_checks_brand_idx on public.marketplace_health_checks (brand_id, marketplace, checked_on desc);
+create index if not exists marketplace_health_checks_brand_idx
+  on public.marketplace_health_checks (brand_id, marketplace, checked_on desc);
 
 create table if not exists public.marketplace_performance_reports (
   id uuid primary key default gen_random_uuid(),
@@ -130,69 +146,98 @@ alter table public.marketplace_health_checks enable row level security;
 
 alter table public.marketplace_performance_reports enable row level security;
 
-drop policy if exists "members read marketplace daily sales" on public.marketplace_sales_daily;
+drop policy if exists "members read marketplace daily sales"
+  on public.marketplace_sales_daily;
 
-create policy "members read marketplace daily sales" on public.marketplace_sales_daily
+create policy "members read marketplace daily sales"
+  on public.marketplace_sales_daily
   for select to authenticated using (public.is_org_member(organization_id));
 
-drop policy if exists "staff insert marketplace daily sales" on public.marketplace_sales_daily;
+drop policy if exists "staff insert marketplace daily sales"
+  on public.marketplace_sales_daily;
 
-create policy "staff insert marketplace daily sales" on public.marketplace_sales_daily
+create policy "staff insert marketplace daily sales"
+  on public.marketplace_sales_daily
   for insert to authenticated with check (public.can_write_org(organization_id));
 
-drop policy if exists "staff delete marketplace daily sales" on public.marketplace_sales_daily;
+drop policy if exists "staff delete marketplace daily sales"
+  on public.marketplace_sales_daily;
 
-create policy "staff delete marketplace daily sales" on public.marketplace_sales_daily
+create policy "staff delete marketplace daily sales"
+  on public.marketplace_sales_daily
   for delete to authenticated using (public.can_write_org(organization_id));
 
-drop policy if exists "members read marketplace health checks" on public.marketplace_health_checks;
+drop policy if exists "members read marketplace health checks"
+  on public.marketplace_health_checks;
 
-create policy "members read marketplace health checks" on public.marketplace_health_checks
+create policy "members read marketplace health checks"
+  on public.marketplace_health_checks
   for select to authenticated using (public.is_org_member(organization_id));
 
-drop policy if exists "staff insert marketplace health checks" on public.marketplace_health_checks;
+drop policy if exists "staff insert marketplace health checks"
+  on public.marketplace_health_checks;
 
-create policy "staff insert marketplace health checks" on public.marketplace_health_checks
+create policy "staff insert marketplace health checks"
+  on public.marketplace_health_checks
   for insert to authenticated
   with check (public.can_write_org(organization_id) and created_by = (select auth.uid()));
 
-drop policy if exists "staff delete marketplace health checks" on public.marketplace_health_checks;
+drop policy if exists "staff delete marketplace health checks"
+  on public.marketplace_health_checks;
 
-create policy "staff delete marketplace health checks" on public.marketplace_health_checks
+create policy "staff delete marketplace health checks"
+  on public.marketplace_health_checks
   for delete to authenticated using (public.can_write_org(organization_id));
 
-drop policy if exists "members read marketplace performance reports" on public.marketplace_performance_reports;
+drop policy if exists "members read marketplace performance reports"
+  on public.marketplace_performance_reports;
 
-create policy "members read marketplace performance reports" on public.marketplace_performance_reports
+create policy "members read marketplace performance reports"
+  on public.marketplace_performance_reports
   for select to authenticated using (public.is_org_member(organization_id));
 
-drop policy if exists "staff insert marketplace performance reports" on public.marketplace_performance_reports;
+drop policy if exists "staff insert marketplace performance reports"
+  on public.marketplace_performance_reports;
 
-create policy "staff insert marketplace performance reports" on public.marketplace_performance_reports
+create policy "staff insert marketplace performance reports"
+  on public.marketplace_performance_reports
   for insert to authenticated
   with check (public.can_write_org(organization_id) and created_by = (select auth.uid()));
 
-drop policy if exists "staff update marketplace performance reports" on public.marketplace_performance_reports;
+drop policy if exists "staff update marketplace performance reports"
+  on public.marketplace_performance_reports;
 
-create policy "staff update marketplace performance reports" on public.marketplace_performance_reports
+create policy "staff update marketplace performance reports"
+  on public.marketplace_performance_reports
   for update to authenticated
   using (public.can_write_org(organization_id))
   with check (public.can_write_org(organization_id));
 
-drop policy if exists "staff delete marketplace performance reports" on public.marketplace_performance_reports;
+drop policy if exists "staff delete marketplace performance reports"
+  on public.marketplace_performance_reports;
 
-create policy "staff delete marketplace performance reports" on public.marketplace_performance_reports
+create policy "staff delete marketplace performance reports"
+  on public.marketplace_performance_reports
   for delete to authenticated using (public.can_write_org(organization_id));
 
 -- ---------------------------------------------------------------------------
 -- Grants: daily lines and health checks are added and deleted, never edited.
 -- The identity columns of a report never change.
 -- ---------------------------------------------------------------------------
-revoke all on public.marketplace_sales_daily, public.marketplace_health_checks, public.marketplace_performance_reports from anon, authenticated;
+revoke all on public.marketplace_sales_daily from anon, authenticated;
 
-grant select, insert, delete on public.marketplace_sales_daily, public.marketplace_health_checks, public.marketplace_performance_reports to authenticated;
+revoke all on public.marketplace_health_checks from anon, authenticated;
 
-grant update (report, inputs_hash, ai_model, created_by, updated_at) on public.marketplace_performance_reports to authenticated;
+revoke all on public.marketplace_performance_reports from anon, authenticated;
+
+grant select, insert, delete on public.marketplace_sales_daily to authenticated;
+
+grant select, insert, delete on public.marketplace_health_checks to authenticated;
+
+grant select, insert, delete on public.marketplace_performance_reports to authenticated;
+
+grant update (report, inputs_hash, ai_model, created_by, updated_at)
+  on public.marketplace_performance_reports to authenticated;
 $elevanx$);
 -- ===================== STEP 3 of 4 END =====================
 
