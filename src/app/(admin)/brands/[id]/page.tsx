@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, FileSearch, Mail, Package, Pencil, Phone, ScanSearch, User } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileSearch, FileText, Mail, Package, Pencil, Phone, ScanSearch, User } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -53,6 +53,9 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
         description={`${brand.category} · ${countryName(brand.country)} · Added ${formatDate(brand.created_at)}`}
         actions={
           <>
+            <ButtonLink href={`/brands/${brand.id}/report`}>
+              <FileText className="size-4" aria-hidden /> Client report
+            </ButtonLink>
             <ButtonLink href={`/products?brand=${brand.id}`} variant="secondary">
               <Package className="size-4" aria-hidden /> Products
             </ButtonLink>

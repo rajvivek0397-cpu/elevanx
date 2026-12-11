@@ -1,0 +1,9 @@
+Start Date,End Date,Portfolio name,Currency,Campaign Name,Ad Group Name,Advertised SKU,Advertised ASIN,Impressions,Clicks,Click-Thru Rate (CTR),Cost Per Click (CPC),Spend,7 Day Total Sales ,Total Advertising Cost of Sales (ACOS) ,Total Return on Advertising Spend (ROAS),7 Day Total Orders (#),7 Day Total Units (#)
+2026-11-01,2026-11-30,Steelnest,INR,SN | Lunch Box | Auto,Auto targets,SAMPLE-ST-001,B0SNLB0001,23300,290,1.24%,7.30,2116.30,15980.00,13.24%,7.55,20,20
+2026-11-01,2026-11-30,Steelnest,INR,SN | Lunch Box | Exact,Exact keywords,SAMPLE-ST-001,B0SNLB0001,12700,192,1.51%,9.70,1862.60,13583.00,13.71%,7.29,17,17
+2026-11-01,2026-11-30,Steelnest,INR,SN | Bottle | Broad,Broad keywords,SAMPLE-ST-002,B0SNWB0002,31500,317,1.01%,8.83,2798.00,12980.00,21.56%,4.64,20,20
+2026-11-01,2026-11-30,Steelnest,INR,SN | Masala Box | Phrase,Phrase keywords,SAMPLE-ST-004,B0SNMB0004,14400,176,1.22%,10.82,1903.50,15587.00,12.21%,8.19,13,13
+2026-11-01,2026-11-30,Steelnest,INR,SN | Copper Jug | Exact,Exact keywords,SAMPLE-ST-005,B0SNCJ0005,6000,89,1.48%,14.74,1312.20,5697.00,23.03%,4.34,3,3
+2026-11-01,2026-11-30,Steelnest,INR,SN | Copper Jug | Auto,Auto targets,SAMPLE-ST-005,B0SNCJ0005,7500,56,0.75%,12.45,697.20,0.00,,0.00,0,0
+2026-11-01,2026-11-30,Steelnest,INR,SN | Dosa Tawa | Broad,Broad keywords,SAMPLE-ST-006,B0SNDT0006,18700,210,1.12%,9.54,2004.20,6293.00,31.85%,3.14,7,7
+2026-11-01,2026-11-30,Steelnest,INR,SN | Pressure Cooker | Exact,Exact keywords,SAMPLE-ST-009,B0SNPC0009,12900,161,1.25%,12.88,2073.40,17589.00,11.79%,8.48,11,11

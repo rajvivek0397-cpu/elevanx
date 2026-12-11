@@ -1,0 +1,5 @@
+Start Date,End Date,Campaign ID,Campaign Name,Ad Group Name,FSN ID,SKU ID,Product Name,Views,Clicks,CTR,Average CPC,Ad Spend,Direct Units Sold,Indirect Units Sold,Direct Revenue,Indirect Revenue,ROI
+01-11-2026,30-11-2026,FKC1000,Steelnest Lunch Box PLA,Lunch box,LBXG9ZQ8YFHVZ8X1,SAMPLE-ST-001,Sample Steelnest Lunch box,21000,310,1.48,4.20,1302.00,22,5,16918.00,3845.00,15.95
+01-11-2026,30-11-2026,FKC1001,Steelnest Bottle PLA,Bottles,BTLG9ZQ8YFHVZ8X2,SAMPLE-ST-002,Sample Steelnest Bottles,18500,260,1.41,4.60,1196.00,9,3,5661.00,1887.00,6.31
+01-11-2026,30-11-2026,FKC1002,Steelnest Glass Jars PLA,Storage,JARG9ZQ8YFHVZ8X7,SAMPLE-ST-007,Sample Steelnest Storage,9200,120,1.30,5.10,612.00,0,0,0.00,0.00,0.00
+01-11-2026,30-11-2026,FKC1003,Steelnest Lunch Box Variant PLA,Lunch box,LBXG9ZQ8YFHVZ8X8,SAMPLE-ST-008,Sample Steelnest Lunch box,7400,95,1.28,4.40,418.00,6,1,4494.00,749.00,12.54

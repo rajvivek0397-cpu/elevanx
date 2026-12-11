@@ -1,0 +1,11 @@
+SKU,Product name,Location,System qty,Counted qty,Received date,Unit cost,Lead time days,MOQ,Inbound,Stock date
+SAMPLE-ST-001,Sample Steelnest Steel Lunch Box 3 Containers 900 ml,Rack A1,300,298,2026-10-20,415,30,100,0,2026-12-10
+SAMPLE-ST-002,Sample Steelnest Insulated Steel Water Bottle 1 Litre,Rack A2,150,150,2026-11-05,280,25,50,0,2026-12-10
+SAMPLE-ST-003,Sample Steelnest Steel Kadai,Rack C4,120,120,2025-10-12,520,45,50,0,2026-12-10
+SAMPLE-ST-004,Sample Steelnest Masala Box 7 Containers,Rack B1,140,140,2026-09-28,190,30,50,0,2026-12-10
+SAMPLE-ST-005,Sample Steelnest Copper Water Jug 1.5 Litre,Rack C1,400,400,2026-03-15,310,60,100,0,2026-12-10
+SAMPLE-ST-006,Sample Steelnest Non-Stick Dosa Tawa 28 cm,Rack B3,0,0,,430,20,50,0,2026-12-10
+SAMPLE-ST-007,Sample Steelnest Glass Storage Jars,Rack B2,80,72,2026-08-10,210,30,24,0,2026-12-10
+SAMPLE-ST-008,Sample Steelnest Steel Lunch Box 900 ml (variant),Rack A1,50,50,2026-10-20,400,30,100,0,2026-12-10
+SAMPLE-ST-009,Sample Steelnest Pressure Cooker 3 Litre,Rack D1,40,40,2026-11-20,780,40,20,200,2026-12-10
+SAMPLE-ST-011,Sample Steelnest Steel Plate Set (not in catalogue),Rack D3,35,35,2026-07-01,260,30,20,0,2026-12-10

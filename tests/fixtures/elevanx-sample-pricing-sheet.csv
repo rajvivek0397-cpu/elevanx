@@ -1,0 +1,18 @@
+SKU,Unit cost,Packaging cost,Other cost,Marketplace,Competitor,Competitor product,Price,Link,Date
+SAMPLE-ST-001,360,25,30,Amazon,Sample Rival A (fictional),3-container steel lunch box 900 ml,849,,2026-12-10
+SAMPLE-ST-001,,,,Amazon,Sample Rival B (fictional),Steel tiffin 3 containers,999,,2026-12-10
+SAMPLE-ST-001,,,,Flipkart,Sample Rival C (fictional),Leak-proof steel lunch box,799,,2026-12-10
+SAMPLE-ST-002,240,15,25,Amazon,Sample Rival A (fictional),Insulated bottle 1 litre,599,,2026-12-10
+SAMPLE-ST-002,,,,Amazon,Sample Rival D (fictional),Vacuum steel bottle 1 L,699,,2026-12-10
+SAMPLE-ST-002,,,,Flipkart,Sample Rival D (fictional),Vacuum steel bottle 1 L,649,,2026-12-10
+SAMPLE-ST-003,520,30,40,Amazon,Sample Rival E (fictional),Steel kadai 2.5 L,1199,,2026-12-10
+SAMPLE-ST-003,,,,Flipkart,Sample Rival E (fictional),Steel kadai 2.5 L,1149,,2026-12-10
+SAMPLE-ST-004,210,15,20,Amazon,Sample Rival F (fictional),Masala dabba 7 containers,549,,2026-12-10
+SAMPLE-ST-005,330,25,30,Amazon,Sample Rival G (fictional),Copper jug 1.5 L,899,,2026-12-10
+SAMPLE-ST-005,,,,Flipkart,Sample Rival G (fictional),Copper jug 1.5 L,849,,2026-12-10
+SAMPLE-ST-006,560,30,40,Amazon,Sample Rival H (fictional),Non-stick dosa tawa 28 cm,999,,2026-12-10
+SAMPLE-ST-007,190,20,20,Amazon,Sample Rival I (fictional),Glass storage jars set,449,,2026-12-10
+SAMPLE-ST-008,350,25,30,,,,,,
+SAMPLE-ST-009,980,45,60,Amazon,Sample Rival J (fictional),3 L inner-lid pressure cooker,1599,,2026-12-10
+SAMPLE-ST-009,,,,Amazon,Sample Rival K (fictional),3 L pressure cooker,1849,,2026-12-10
+SAMPLE-ST-010,140,10,10,Amazon,Sample Rival L (fictional),Bamboo chopping board large,399,,2026-12-10
