@@ -3,11 +3,13 @@ import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
 import { MARKETPLACES } from "@/lib/domain/pricing";
 import { LEAKAGE_KIND_LABELS } from "@/lib/validation/marketplace-leakage";
-import type { AdsPart, AuditPart, BrandSnapshot, LeakagePart, PricingPart, Section, StockPart } from "@/lib/domain/brand-overview";
+import type { AdsPart, AuditPart, BrandSnapshot, LeakagePart, PerformancePart, PricingPart, Section, StockPart } from "@/lib/domain/brand-overview";
+import { MARKETPLACE_LABELS } from "@/lib/domain/marketplace-report";
 import { getBrandInventory } from "./inventory";
 import { getBrandAds } from "./ads";
 import { getPricingRun } from "./pricing";
 import { loadMarketplaceLeakage } from "./marketplace-reports";
+import { getBrandPerformance } from "./marketplace-performance";
 import { ServiceError, toServiceError } from "./errors";
 
 /** Brands worked out at the same time, so a big workspace doesn't flood the database. */
@@ -41,7 +43,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 /** Which brands have data for each agent. A failed lookup (e.g. a database update not run yet) is kept as an error, not thrown. */
 async function whoHasData(supabase: ServerSupabase, ws: Workspace) {
   const org = ws.organization.id;
-  const brandIds = async (table: "marketplace_report_uploads" | "inventory_uploads" | "ads_uploads") => {
+  const brandIds = async (table: "marketplace_report_uploads" | "inventory_uploads" | "ads_uploads" | "marketplace_health_checks") => {
     const { data, error } = await supabase.from(table).select("brand_id").eq("organization_id", org).limit(5000);
     if (error) throw toServiceError(error, `load ${table}`);
     return new Set(data.map((r) => r.brand_id));
@@ -55,7 +57,7 @@ async function whoHasData(supabase: ServerSupabase, ws: Workspace) {
     }
   };
 
-  const [audits, leakage, stock, ads, runs] = await Promise.all([
+  const [audits, leakage, stock, ads, runs, healthChecks] = await Promise.all([
     settle(
       (async () => {
         const { data, error } = await supabase
@@ -83,8 +85,9 @@ async function whoHasData(supabase: ServerSupabase, ws: Workspace) {
         return latest;
       })(),
     ),
+    settle(brandIds("marketplace_health_checks")),
   ]);
-  return { audits, leakage, stock, ads, runs };
+  return { audits, leakage, stock, ads, runs, healthChecks };
 }
 
 async function leakageFor(supabase: ServerSupabase, ws: Workspace, brandId: string): Promise<LeakagePart | null> {
@@ -132,6 +135,20 @@ async function adsFor(supabase: ServerSupabase, ws: Workspace, brandId: string):
   };
 }
 
+async function performanceFor(supabase: ServerSupabase, ws: Workspace, brandId: string): Promise<PerformancePart | null> {
+  const perf = await getBrandPerformance(supabase, ws, brandId);
+  if (!perf) return null;
+  const { totals, counts, health } = perf.analysis;
+  if (totals.monthlyRevenue === null && !health.length) return null;
+  return {
+    monthlyRevenue: totals.monthlyRevenue,
+    revenueChangePct: totals.revenueChangePct,
+    decliningSkus: counts.declining + counts.stopped,
+    returnRatePct: totals.returnRatePct,
+    healthAlerts: health.flatMap((h) => h.alerts.map((a) => ({ level: a.level, text: `${MARKETPLACE_LABELS[a.marketplace]} ${a.metric.charAt(0).toLowerCase()}${a.metric.slice(1)} is ${a.value}, should be ${a.limit}` }))),
+  };
+}
+
 async function pricingFor(supabase: ServerSupabase, ws: Workspace, runId: string): Promise<PricingPart | null> {
   const run = await getPricingRun(supabase, ws, runId);
   if (!run) return null;
@@ -162,17 +179,19 @@ export async function getBrandOverview(supabase: ServerSupabase, ws: Workspace):
 
   return mapLimit(brands, CONCURRENCY, async (b): Promise<BrandSnapshot> => {
     const runId = has.runs.ok ? has.runs.value.get(b.id) : undefined;
-    const [leakage, stock, ads, pricing] = await Promise.all([
+    const hasPerformance = (has.leakage.ok && has.leakage.value.has(b.id)) || (has.healthChecks.ok && has.healthChecks.value.has(b.id));
+    const [leakage, stock, ads, pricing, performance] = await Promise.all([
       !has.leakage.ok ? failed(has.leakage) : has.leakage.value.has(b.id) ? section(() => leakageFor(supabase, ws, b.id), `leakage for ${b.id}`) : ({ state: "empty" } as const),
       !has.stock.ok ? failed(has.stock) : has.stock.value.has(b.id) ? section(() => stockFor(supabase, ws, b.id), `inventory for ${b.id}`) : ({ state: "empty" } as const),
       !has.ads.ok ? failed(has.ads) : has.ads.value.has(b.id) ? section(() => adsFor(supabase, ws, b.id), `ads for ${b.id}`) : ({ state: "empty" } as const),
       !has.runs.ok ? failed(has.runs) : runId ? section(() => pricingFor(supabase, ws, runId), `pricing for ${b.id}`) : ({ state: "empty" } as const),
+      !has.leakage.ok ? failed(has.leakage) : hasPerformance ? section(() => performanceFor(supabase, ws, b.id), `performance for ${b.id}`) : ({ state: "empty" } as const),
     ]);
     const audit: Section<AuditPart> = !has.audits.ok
       ? failed(has.audits)
       : has.audits.value.has(b.id)
         ? { state: "ok", data: has.audits.value.get(b.id)! }
         : { state: "empty" };
-    return { ...b, audit, leakage, stock, ads, pricing };
+    return { ...b, audit, leakage, stock, ads, pricing, performance };
   });
 }

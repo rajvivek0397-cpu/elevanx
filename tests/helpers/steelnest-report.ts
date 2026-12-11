@@ -13,7 +13,8 @@ import { readListingsSheet, readSalesReportSheet } from "@/lib/domain/marketplac
 import { analyzeSheet, gridToRecords } from "@/lib/domain/product-intelligence";
 import { DEFAULT_PRICING_SETTINGS, priceSku, summarisePricing } from "@/lib/domain/pricing";
 import { readPricingSheet } from "@/lib/domain/pricing-sheet";
-import { lossMakers, type ClientReportData } from "@/lib/domain/client-report";
+import { lossMakers, performanceSection, type ClientReportData } from "@/lib/domain/client-report";
+import { analysePerformance, type PerfDailyLine, type PerfSalesLine, type PerfUpload } from "@/lib/domain/marketplace-performance";
 
 const grid = (name: string) => Papa.parse<unknown[]>(readFileSync(join(process.cwd(), "tests", "fixtures", name), "utf8"), { skipEmptyLines: "greedy" }).data;
 
@@ -92,12 +93,33 @@ export function steelnestReport(): ClientReportData {
   const starts = ads.marketplaces.map((m) => m.periodStart).filter((d): d is string => !!d).sort();
   const ends = ads.marketplaces.map((m) => m.periodEnd).filter((d): d is string => !!d).sort();
 
+  // Marketplace performance: the order files and two months of business reports.
+  const perfUploads: PerfUpload[] = [];
+  const perfLines: PerfSalesLine[] = [];
+  const perfDaily: PerfDailyLine[] = [];
+  (
+    [
+      ["steelnest-sample-amazon-orders-90-days.csv", "amazon"],
+      ["steelnest-sample-flipkart-orders-90-days.csv", "flipkart"],
+      ["steelnest-sample-amazon-business-report-october.csv", "amazon", "2026-10-01", "2026-10-31"],
+      ["steelnest-sample-amazon-business-report-november.csv", "amazon", "2026-11-01", "2026-11-30"],
+    ] as const
+  ).forEach(([name, marketplace, from, to], i) => {
+    const s = readSalesReportSheet(grid(name));
+    const id = `p${i}`;
+    perfUploads.push({ id, marketplace, file_name: name, period_start: s.periodStart ?? from!, period_end: s.periodEnd ?? to!, daily_rows: s.daily.length });
+    perfLines.push(...s.lines.map((l) => ({ upload_id: id, sku: l.sku, title: l.title, units: l.units, revenue: l.revenue, sessions: l.sessions, buy_box_pct: l.buy_box_pct })));
+    perfDaily.push(...s.daily.map((d) => ({ ...d, marketplace })));
+  });
+  const performance = performanceSection(analysePerformance({ uploads: perfUploads, lines: perfLines, daily: perfDaily, health: [] }), null);
+
   return {
     brand: { id: "00000000-0000-4000-8000-000000000001", name: "Steelnest (Sample)", category: "Kitchen & dining", country: "IN", website_url: "https://steelnest.example.com" },
     preparedBy: "ElevanX Growth Team",
     generatedAt: "2026-12-11T10:00:00.000Z",
     audit: null,
     launch: null,
+    performance,
     leakage,
     catalogue: { runId: "run-1", fileName: "elevanx-sample-sku-sheet.csv", createdAt: "2026-12-11T09:00:00.000Z", summary: sheet.summary, insights: null, listings: { written: 0, approved: 0 } },
     pricing: { runId: "run-1", createdAt: "2026-12-11T09:00:00.000Z", targetMarginPct: DEFAULT_PRICING_SETTINGS.targetMarginPct, summary: summarisePricing(rows, DEFAULT_PRICING_SETTINGS), lossMakers: lossMakers(rows), report: null },

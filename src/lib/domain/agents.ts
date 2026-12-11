@@ -1,6 +1,6 @@
 // Product roadmap for ElevanX AI agents. Brand Health Audit, Product
 // Intelligence, Content & Listing, Pricing & Market Intelligence, Inventory &
-// Warehouse and Ads & Performance run in beta; the rest are not operational yet.
+// Warehouse, Ads & Performance and Marketplace Performance run in beta; the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -138,10 +138,19 @@ export const AGENTS: AgentDefinition[] = [
   },
   {
     slug: "marketplace-performance",
+    href: "/performance",
+    usesClaude: true,
     name: "Marketplace Performance",
-    summary: "Brings marketplace sales, traffic and ratings into one view per brand.",
-    plannedCapabilities: ["Sales and traffic trends", "Rating and review monitoring", "Weekly performance digest"],
-    status: "planned",
-    needs: ["Marketplace seller account connections"],
+    summary: "Tracks how each brand sells on Amazon and Flipkart over time: sales this month against last month, weekly sales, sessions, conversion, buy box, cancellations, returns, ratings and account health, with a Claude performance review.",
+    plannedCapabilities: [
+      "Uses the same Amazon and Flipkart sales reports as the Brand Health Audit (no second upload), kept month after month as history",
+      "Sales and units per 30 days against the period before, per marketplace and SKU, with a weekly sales chart",
+      "Sessions, conversion and buy box trends from the Amazon Business Report",
+      "Cancellation and return rates from order reports",
+      "Ratings and account health checks (order defect, cancellation, late dispatch, Account Health Rating) against the marketplace limits",
+      "AI performance report with this week's actions",
+    ],
+    status: "beta",
+    needs: ["Amazon or Flipkart sales / orders reports (Excel, CSV or .txt)", "Account health figures typed in from Seller Central / Seller Hub", "Claude API key for the report"],
   },
 ];

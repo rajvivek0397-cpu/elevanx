@@ -729,6 +729,7 @@ export type Database = {
           sku_count: number;
           period_start: string | null;
           period_end: string | null;
+          daily_rows: number;
           created_by: string | null;
           created_at: string;
         };
@@ -743,6 +744,7 @@ export type Database = {
           sku_count: number;
           period_start?: string | null;
           period_end?: string | null;
+          daily_rows?: number;
           created_by: string;
         };
         Update: never;
@@ -995,6 +997,117 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "ads_reports_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: true;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      marketplace_sales_daily: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          sku: string;
+          day: string;
+          units: number;
+          revenue: number | null;
+          cancelled_units: number;
+          returned_units: number;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          sku: string;
+          day: string;
+          units: number;
+          revenue?: number | null;
+          cancelled_units: number;
+          returned_units: number;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_sales_daily_upload_id_organization_id_fkey";
+            columns: ["upload_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "marketplace_report_uploads";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      marketplace_health_checks: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          marketplace: "amazon" | "flipkart";
+          checked_on: string;
+          seller_rating: number | null;
+          product_rating: number | null;
+          ratings_count: number | null;
+          order_defect_pct: number | null;
+          cancellation_pct: number | null;
+          late_dispatch_pct: number | null;
+          account_health_score: number | null;
+          note: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          marketplace: "amazon" | "flipkart";
+          checked_on: string;
+          seller_rating?: number | null;
+          product_rating?: number | null;
+          ratings_count?: number | null;
+          order_defect_pct?: number | null;
+          cancellation_pct?: number | null;
+          late_dispatch_pct?: number | null;
+          account_health_score?: number | null;
+          note?: string | null;
+          created_by: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_health_checks_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      marketplace_performance_reports: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model?: string | null;
+          created_by: string;
+        };
+        Update: { report?: Json; inputs_hash?: string; ai_model?: string | null; created_by?: string | null; updated_at?: string };
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_performance_reports_brand_id_organization_id_fkey";
             columns: ["brand_id", "organization_id"];
             isOneToOne: true;
             referencedRelation: "brands";

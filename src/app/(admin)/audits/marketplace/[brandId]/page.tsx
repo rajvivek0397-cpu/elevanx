@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ScanSearch } from "lucide-react";
+import { ArrowLeft, ScanSearch, TrendingUp } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -41,9 +41,14 @@ export default async function BrandMarketplaceReportsPage({ params }: { params: 
         title={brand.name}
         description="Amazon and Flipkart seller reports used by the Brand Health Audit. Every rupee figure below is worked out from these files by plain code."
         actions={
-          <ButtonLink href={`/audits?brand=${brand.id}`} variant="secondary">
-            <ScanSearch className="size-4" aria-hidden /> Run an audit
-          </ButtonLink>
+          <>
+            <ButtonLink href={`/performance/${brand.id}`} variant="secondary">
+              <TrendingUp className="size-4" aria-hidden /> Performance trends
+            </ButtonLink>
+            <ButtonLink href={`/audits?brand=${brand.id}`} variant="secondary">
+              <ScanSearch className="size-4" aria-hidden /> Run an audit
+            </ButtonLink>
+          </>
         }
       >
         <HeroStats
@@ -70,7 +75,7 @@ export default async function BrandMarketplaceReportsPage({ params }: { params: 
           </CardBody>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader title="Uploaded reports" description="The newest of each kind is used" />
+          <CardHeader title="Uploaded reports" description="The audit uses the newest of each kind. Older sales reports are kept for Marketplace performance." />
           <CardBody>
             {uploads.length ? (
               <ul className="divide-y divide-line text-sm">

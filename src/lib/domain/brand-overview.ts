@@ -48,6 +48,17 @@ export type PricingPart = {
   targetMarginPct: number;
 };
 
+export type PerformancePart = {
+  /** Marketplace sales per 30 days, latest period. */
+  monthlyRevenue: number | null;
+  /** Change against the period before, when there is one. */
+  revenueChangePct: number | null;
+  decliningSkus: number;
+  returnRatePct: number | null;
+  /** Account health or ratings past the marketplace limits (attention) or close to them (watch). */
+  healthAlerts: { level: "attention" | "watch"; text: string }[];
+};
+
 export type BrandSnapshot = {
   id: string;
   name: string;
@@ -57,6 +68,8 @@ export type BrandSnapshot = {
   stock: Section<StockPart>;
   ads: Section<AdsPart>;
   pricing: Section<PricingPart>;
+  /** Optional so older snapshots (and tests) without it still work. */
+  performance?: Section<PerformancePart>;
 };
 
 export type Level = "attention" | "watch" | "good" | "no_data";
@@ -68,7 +81,7 @@ export const LEVEL_LABELS: Record<Level, string> = {
   no_data: "No data yet",
 };
 
-export type Area = "audit" | "leakage" | "stock" | "ads" | "pricing";
+export type Area = "audit" | "leakage" | "stock" | "ads" | "pricing" | "performance";
 
 export type Finding = { level: "attention" | "watch"; area: Area; text: string; href: string };
 
@@ -81,6 +94,11 @@ export const GOOD_SCORE = 75;
 export const LEAKAGE_ATTENTION_SHARE = 0.1;
 /** Wasted ad spend at or above this share of spend needs attention. */
 export const AD_WASTE_ATTENTION_PCT = 20;
+/** A fall in marketplace sales (%) against the period before that needs attention, or is worth watching. */
+export const SALES_DROP_ATTENTION_PCT = 20;
+export const SALES_DROP_WATCH_PCT = 10;
+/** A return rate (%) worth watching. */
+export const RETURN_RATE_WATCH_PCT = 8;
 
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
@@ -101,6 +119,8 @@ export function agentHref(area: Area, b: Pick<BrandSnapshot, "id" | "audit" | "p
       return `/ads/${b.id}`;
     case "pricing":
       return b.pricing.state === "ok" ? `/pricing/${b.pricing.data.runId}` : "/pricing";
+    case "performance":
+      return `/performance/${b.id}`;
   }
 }
 
@@ -144,8 +164,17 @@ export function rateBrand(b: BrandSnapshot): BrandRating {
     else if (p.belowTarget > 0) add("watch", "pricing", `${plural(p.belowTarget, "SKU")} below the ${p.targetMarginPct}% margin target`);
   }
 
+  if (b.performance?.state === "ok") {
+    const p = b.performance.data;
+    for (const h of p.healthAlerts) add(h.level, "performance", h.text);
+    if (p.revenueChangePct !== null && p.revenueChangePct <= -SALES_DROP_ATTENTION_PCT) add("attention", "performance", `Marketplace sales down ${Math.abs(p.revenueChangePct)}% on the period before`);
+    else if (p.revenueChangePct !== null && p.revenueChangePct <= -SALES_DROP_WATCH_PCT) add("watch", "performance", `Marketplace sales down ${Math.abs(p.revenueChangePct)}% on the period before`);
+    else if (p.decliningSkus > 0 && p.revenueChangePct !== null && p.revenueChangePct < 0) add("watch", "performance", `${plural(p.decliningSkus, "SKU")} selling less than before`);
+    if (p.returnRatePct !== null && p.returnRatePct >= RETURN_RATE_WATCH_PCT) add("watch", "performance", `${p.returnRatePct}% of units shipped come back as returns`);
+  }
+
   findings.sort((x, y) => (x.level === y.level ? 0 : x.level === "attention" ? -1 : 1));
-  const sectionsWithData = [b.audit, b.leakage, b.stock, b.ads, b.pricing].filter((s) => s.state === "ok").length;
+  const sectionsWithData = [b.audit, b.leakage, b.stock, b.ads, b.pricing, b.performance].filter((s) => s?.state === "ok").length;
   const level: Level = findings.some((f) => f.level === "attention") ? "attention" : findings.length ? "watch" : sectionsWithData ? "good" : "no_data";
   return { level, findings, sectionsWithData };
 }
@@ -165,6 +194,10 @@ export type OverviewTotals = {
   pricingBrands: number;
   averageAuditScore: number | null;
   auditedBrands: number;
+  /** Marketplace sales per 30 days across brands with sales reports, and the change for brands with an earlier period. */
+  marketplaceRevenue: number;
+  marketplaceRevenueChangePct: number | null;
+  performanceBrands: number;
 };
 
 /** Workspace-wide headline figures, adding up only brands that have data for each agent. */
@@ -175,6 +208,10 @@ export function overviewTotals(brands: BrandSnapshot[], ratings: BrandRating[]):
   const stock = brands.map((b) => ok(b.stock)).filter((x): x is StockPart => !!x);
   const ads = brands.map((b) => ok(b.ads)).filter((x): x is AdsPart => !!x);
   const pricing = brands.map((b) => ok(b.pricing)).filter((x): x is PricingPart => !!x);
+  const perf = brands.map((b) => (b.performance ? ok(b.performance) : null)).filter((x): x is PerformancePart => !!x && x.monthlyRevenue !== null);
+  const comparable = perf.filter((p) => p.revenueChangePct !== null && p.revenueChangePct > -100);
+  const nowSales = comparable.reduce((s, p) => s + (p.monthlyRevenue as number), 0);
+  const beforeSales = comparable.reduce((s, p) => s + (p.monthlyRevenue as number) / (1 + (p.revenueChangePct as number) / 100), 0);
   const sum = <T,>(xs: T[], f: (x: T) => number) => xs.reduce((s, x) => s + f(x), 0);
   return {
     brands: brands.length,
@@ -191,6 +228,9 @@ export function overviewTotals(brands: BrandSnapshot[], ratings: BrandRating[]):
     pricingBrands: pricing.length,
     averageAuditScore: audits.length ? Math.round(sum(audits, (a) => a.score as number) / audits.length) : null,
     auditedBrands: audits.length,
+    marketplaceRevenue: Math.round(sum(perf, (p) => p.monthlyRevenue as number)),
+    marketplaceRevenueChangePct: beforeSales > 0 ? Math.round(((nowSales - beforeSales) / beforeSales) * 1000) / 10 : null,
+    performanceBrands: perf.length,
   };
 }
 

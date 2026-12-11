@@ -5,8 +5,9 @@ import type { CatalogueSummary } from "@/lib/domain/product-intelligence";
 import { catalogueInsightsSchema } from "@/lib/ai/product-intelligence";
 import { auditReportSchema } from "@/lib/validation/audit-report";
 import { launchReportSchema } from "@/lib/validation/launch-readiness";
-import { lossMakers, type ClientReportData, type ReportSection } from "@/lib/domain/client-report";
+import { lossMakers, performanceSection, type ClientReportData, type ReportSection } from "@/lib/domain/client-report";
 import { getBrandAds } from "./ads";
+import { getBrandPerformance } from "./marketplace-performance";
 import { getBrandInventory } from "./inventory";
 import { loadMarketplaceLeakage } from "./marketplace-reports";
 import { getPricingRun } from "./pricing";
@@ -35,12 +36,13 @@ export async function getClientReport(supabase: ServerSupabase, ws: Workspace, b
     }
   };
 
-  const [audits, leakage, catalogue, inventory, ads] = await Promise.all([
+  const [audits, leakage, catalogue, inventory, ads, performance] = await Promise.all([
     safe(["audit", "launch"], () => loadAudits(supabase, ws, brandId)),
     safe(["leakage"], () => loadMarketplaceLeakage(supabase, ws, brandId)),
     safe(["catalogue"], () => loadCatalogue(supabase, ws, brandId)),
     safe(["inventory"], () => loadInventory(supabase, ws, brandId)),
     safe(["ads"], () => loadAds(supabase, ws, brandId)),
+    safe(["performance"], () => loadPerformance(supabase, ws, brandId)),
   ]);
   // Pricing is worked out on the latest product analysis.
   const pricing = catalogue ? await safe(["pricing"], () => loadPricing(supabase, ws, catalogue.runId)) : null;
@@ -51,6 +53,7 @@ export async function getClientReport(supabase: ServerSupabase, ws: Workspace, b
     generatedAt: new Date().toISOString(),
     audit: audits?.audit ?? null,
     launch: audits?.launch ?? null,
+    performance,
     // Live numbers from the uploaded reports, else the ones saved in the latest audit.
     leakage: leakage && leakage.marketplaces.length ? leakage : (audits?.audit?.report.marketplace ?? null),
     catalogue,
@@ -157,6 +160,12 @@ async function loadAds(supabase: ServerSupabase, ws: Workspace, brandId: string)
     toScale: analysis.terms.scale.length,
     report: ads.report ? { content: ads.report.content, updatedAt: ads.report.updatedAt, stale: ads.report.stale } : null,
   };
+}
+
+async function loadPerformance(supabase: ServerSupabase, ws: Workspace, brandId: string): Promise<ClientReportData["performance"]> {
+  const perf = await getBrandPerformance(supabase, ws, brandId);
+  if (!perf) return null;
+  return performanceSection(perf.analysis, perf.report ? { content: perf.report.content, updatedAt: perf.report.updatedAt, stale: perf.report.stale } : null);
 }
 
 /** Areas with data per brand, for the list of client reports. Cheap: brand ids only. */

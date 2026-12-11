@@ -27,6 +27,7 @@ export async function importListingsAction(input: unknown): Promise<ActionResult
       summary: `Uploaded a ${MARKETPLACE_LABELS[parsed.data.marketplace]} listings report (${parsed.data.file_name})`,
     });
     revalidatePath("/audits/marketplace", "layout");
+    revalidatePath("/performance", "layout");
     return { ok: true, data: result };
   });
 }
@@ -43,6 +44,7 @@ export async function importSalesReportAction(input: unknown): Promise<ActionRes
       summary: `Uploaded a ${MARKETPLACE_LABELS[parsed.data.marketplace]} sales report (${parsed.data.file_name})`,
     });
     revalidatePath("/audits/marketplace", "layout");
+    revalidatePath("/performance", "layout");
     return { ok: true, data: result };
   });
 }
@@ -53,6 +55,7 @@ export async function deleteMarketplaceUploadAction(id: string): Promise<ActionR
   return withWriteAccess(async ({ ws, supabase }) => {
     await deleteMarketplaceUpload(supabase, ws, parsed.data);
     revalidatePath("/audits/marketplace", "layout");
+    revalidatePath("/performance", "layout");
     return { ok: true, message: "Report removed." };
   });
 }
