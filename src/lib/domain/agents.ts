@@ -12,6 +12,10 @@ export type AgentDefinition = {
   status: AgentStatus;
   /** Data the agent will need from ElevanX before it can run. */
   needs: string[];
+  /** Where the agent runs in the app, once it can be run. */
+  href?: string;
+  /** Whether a step of the agent calls Claude (needs ANTHROPIC_API_KEY). */
+  usesClaude?: boolean;
 };
 
 export const AGENT_STATUS_LABELS: Record<AgentStatus, string> = {
@@ -24,6 +28,8 @@ export const AGENT_STATUS_LABELS: Record<AgentStatus, string> = {
 export const AGENTS: AgentDefinition[] = [
   {
     slug: "brand-health-audit",
+    href: "/audits",
+    usesClaude: true,
     name: "Brand Health Audit",
     summary: "Reads a brand's website (and, for advanced audits, its catalogue) and scores five areas of e-commerce health with a prioritised fix list.",
     plannedCapabilities: [
@@ -36,6 +42,8 @@ export const AGENTS: AgentDefinition[] = [
   },
   {
     slug: "product-intelligence",
+    href: "/intelligence",
+    usesClaude: true,
     name: "Product Intelligence",
     summary: "Analyses a brand's SKU sheet: flags missing details and listing problems, maps marketplace categories and finds opportunities.",
     plannedCapabilities: [
@@ -48,6 +56,8 @@ export const AGENTS: AgentDefinition[] = [
   },
   {
     slug: "content-listing",
+    href: "/listings",
+    usesClaude: true,
     name: "Content & Listing",
     summary: "Writes Amazon and Flipkart titles, bullet points, descriptions, backend keywords and A+ briefs from a brand's analysed SKU sheet, for the team to review and approve.",
     plannedCapabilities: [
