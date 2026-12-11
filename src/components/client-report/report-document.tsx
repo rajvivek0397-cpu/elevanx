@@ -257,6 +257,75 @@ export function ClientReportDocument({ data }: { data: ClientReportData }) {
         </Section>
       ) : null}
 
+      {data.performance ? (
+        <Section
+          n={number("performance")}
+          id="performance"
+          title="Marketplace performance"
+          subtitle={data.performance.totals.asOf ? `Sales per 30 days, up to ${formatDate(data.performance.totals.asOf)}, against the period before` : "Account health and ratings"}
+        >
+          {data.performance.totals.monthlyRevenue !== null ? (
+            <Figures
+              items={[
+                { label: "Sales / 30 days", value: inr(data.performance.totals.monthlyRevenue) },
+                {
+                  label: "Change",
+                  value: data.performance.totals.revenueChangePct === null ? "–" : `${data.performance.totals.revenueChangePct > 0 ? "+" : ""}${data.performance.totals.revenueChangePct}%`,
+                  tone: data.performance.totals.revenueChangePct === null ? undefined : data.performance.totals.revenueChangePct < 0 ? "bad" : "good",
+                },
+                { label: "Units / 30 days", value: formatNumber(Math.round(data.performance.totals.monthlyUnits)) },
+                { label: "Return rate", value: pct(data.performance.totals.returnRatePct), tone: (data.performance.totals.returnRatePct ?? 0) >= 8 ? "warn" : undefined },
+              ]}
+            />
+          ) : null}
+          {data.performance.marketplaces.length ? (
+            <ul className="space-y-1 text-sm text-navy-800">
+              {data.performance.marketplaces.map((m) => (
+                <li key={m.marketplace}>
+                  <span className="font-semibold text-navy-900">{m.marketplace === "amazon" ? "Amazon" : "Flipkart"}:</span>{" "}
+                  {m.monthlyRevenue === null ? "units only" : `${inr(m.monthlyRevenue)} a month`}
+                  {m.revenueChangePct !== null ? ` (${m.revenueChangePct > 0 ? "+" : ""}${m.revenueChangePct}%)` : ""}
+                  {m.conversionPct !== null ? ` · conversion ${m.conversionPct}%` : ""}
+                  {m.buyBoxPct !== null ? ` · buy box ${m.buyBoxPct}%` : ""}
+                  {m.returnRatePct !== null ? ` · returns ${m.returnRatePct}%` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {data.performance.healthAlerts.length ? (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-navy-900">Account health</h3>
+              <ul className="divide-y divide-line rounded-xl border border-line">
+                {data.performance.healthAlerts.map((a, i) => (
+                  <li key={i} className="flex items-start gap-3 px-4 py-2.5 text-sm print:break-inside-avoid">
+                    <Badge tone={a.level === "attention" ? "red" : "amber"}>{a.level === "attention" ? "Act now" : "Watch"}</Badge>
+                    <p className="min-w-0 flex-1 text-navy-800">
+                      <span className="font-semibold text-navy-900">{a.marketplace === "amazon" ? "Amazon" : "Flipkart"}</span> {a.metric} {a.value}, should be {a.limit}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {data.performance.report ? (
+            <>
+              <Headline text={data.performance.report.content.headline} />
+              <Bullets title="Key findings" items={data.performance.report.content.summary} />
+              <Bullets title="Going well" items={data.performance.report.content.wins} />
+              <StaleNote stale={data.performance.report.stale} />
+            </>
+          ) : (
+            <Bullets
+              title="Biggest changes"
+              items={[...data.performance.decliners, ...data.performance.growers].map(
+                (s) =>
+                  `${s.sku} on ${s.marketplace === "amazon" ? "Amazon" : "Flipkart"}: ${(s.revenueChange ?? 0) < 0 ? "down" : "up"} ${inr(Math.abs(s.revenueChange ?? 0))} a month${s.revenueChangePct !== null ? ` (${s.revenueChangePct > 0 ? "+" : ""}${s.revenueChangePct}%)` : ""}`,
+              )}
+            />
+          )}
+        </Section>
+      ) : null}
+
       {data.leakage ? (
         <Section n={number("leakage")} id="leakage" title="Marketplace sales leakage" subtitle="From the brand's own Amazon and Flipkart reports, scaled to 30 days">
           <MarketplaceLeakageView leakage={data.leakage} limit={8} />

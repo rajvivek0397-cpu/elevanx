@@ -36,6 +36,8 @@ export const MAX_LISTING_LINES = 10000;
 export const MAX_SALES_REPORT_LINES = 10000;
 /** Order-level files are added up per SKU in the browser, so the raw file can be bigger. */
 export const MAX_SALES_PERIOD_DAYS = 366;
+/** Day-by-day lines (one per SKU per day) kept from a dated sales file. Bigger files are added up by week. */
+export const MAX_DAILY_LINES = 60000;
 
 const squash = (h: string) => h.replace(/^\uFEFF/, "").toLowerCase().replace(/[\s_\-().:/#%₹?]/g, "");
 const cellText = (v: unknown) => (v === null || v === undefined ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).trim());
@@ -227,18 +229,56 @@ export type SheetSalesTotal = {
   buy_box_pct: number | null;
 };
 
+/** One SKU on one day, from an order-level file. Units and sales leave out cancelled and returned orders. */
+export type SheetDailySales = {
+  sku: string;
+  day: string;
+  units: number;
+  revenue: number | null;
+  cancelled_units: number;
+  returned_units: number;
+};
+
 export type SalesReportSheet = {
   lines: SheetSalesTotal[];
+  /** Per SKU per day, when the file has order dates (empty otherwise). */
+  daily: SheetDailySales[];
+  /** true when there were too many day lines and they were added up by week (day = the Monday). */
+  dailyByWeek: boolean;
   /** First and last order date, when the file has dates (a business report has none). */
   periodStart: string | null;
   periodEnd: string | null;
-  skipped: { cancelled: number };
+  skipped: { cancelled: number; returned: number };
   problems: string[];
   found: { revenue: boolean; sessions: boolean; buyBox: boolean; dates: boolean };
 };
 
+const mondayOf = (day: string) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+};
+
+function foldDaily(rows: SheetDailySales[], key: (d: SheetDailySales) => string) {
+  const out = new Map<string, SheetDailySales>();
+  for (const r of rows) {
+    const day = key(r);
+    const k = `${r.sku}|${day}`;
+    const prev = out.get(k);
+    if (!prev) {
+      out.set(k, { ...r, day });
+      continue;
+    }
+    prev.units += r.units;
+    prev.cancelled_units += r.cancelled_units;
+    prev.returned_units += r.returned_units;
+    if (r.revenue !== null) prev.revenue = Math.round(((prev.revenue ?? 0) + r.revenue) * 100) / 100;
+  }
+  return [...out.values()];
+}
+
 export function readSalesReportSheet(grid: unknown[][]): SalesReportSheet {
-  const empty = { lines: [], periodStart: null, periodEnd: null, skipped: { cancelled: 0 }, found: { revenue: false, sessions: false, buyBox: false, dates: false } };
+  const empty = { lines: [], daily: [], dailyByWeek: false, periodStart: null, periodEnd: null, skipped: { cancelled: 0, returned: 0 }, found: { revenue: false, sessions: false, buyBox: false, dates: false } };
   const header = findHeader(grid, SALES_COLUMNS, (m) => (m.sku !== undefined || m.listing_id !== undefined) && m.units !== undefined);
   if (!header) return { ...empty, problems: ['Couldn\'t find a "SKU" (or ASIN/FSN) column and a "Units" or "Quantity" column in the first 10 rows.'] };
   const cols = header.map;
@@ -247,7 +287,9 @@ export function readSalesReportSheet(grid: unknown[][]): SalesReportSheet {
   const text = (row: unknown[], c: SalesColumn) => (cols[c] === undefined ? "" : cellText(row[cols[c]!]));
   const totals = new Map<string, SheetSalesTotal & { bbWeight: number; bbSum: number }>();
   const dates: string[] = [];
+  const daily: SheetDailySales[] = [];
   let cancelled = 0;
+  let returned = 0;
 
   grid.slice(header.index + 1).forEach((row, offset) => {
     if (!row.some((c) => cellText(c) !== "")) return;
@@ -256,8 +298,17 @@ export function readSalesReportSheet(grid: unknown[][]): SalesReportSheet {
     const sku = normalizeSku(text(row, "sku") || listingId || "");
     if (!sku) return problems.push(`Line ${line}: no SKU or ASIN/FSN.`);
     if (sku.length > 64) return problems.push(`Line ${line}: SKU is longer than 64 characters.`);
-    if (/cancel|return|rto|refund/i.test(text(row, "status"))) {
-      cancelled += 1;
+    const day = cols.date === undefined ? null : (dateFrom(row[cols.date]) ?? dateFrom(text(row, "date").slice(0, 10)));
+    const status = text(row, "status");
+    if (/cancel|return|rto|refund/i.test(status)) {
+      const isCancel = /cancel/i.test(status);
+      if (isCancel) cancelled += 1;
+      else returned += 1;
+      if (day) {
+        const q = parseNumber(row[cols.units!]);
+        const n = q !== undefined && Number.isInteger(q) && q > 0 && q <= 10_000_000 ? q : 1;
+        daily.push({ sku, day, units: 0, revenue: null, cancelled_units: isCancel ? n : 0, returned_units: isCancel ? 0 : n });
+      }
       return;
     }
     const units = parseNumber(row[cols.units!]);
@@ -285,9 +336,9 @@ export function readSalesReportSheet(grid: unknown[][]): SalesReportSheet {
       // Some exports write 0.85 for 85%.
       if (b !== undefined && b >= 0) buyBox = b <= 1 && /\./.test(text(row, "buy_box")) && !text(row, "buy_box").includes("%") ? b * 100 : Math.min(b, 100);
     }
-    if (cols.date !== undefined) {
-      const d = dateFrom(row[cols.date]) ?? dateFrom(text(row, "date").slice(0, 10));
-      if (d) dates.push(d);
+    if (day) {
+      dates.push(day);
+      daily.push({ sku, day, units, revenue, cancelled_units: 0, returned_units: 0 });
     }
     const prev = totals.get(sku);
     if (prev) {
@@ -318,7 +369,17 @@ export function readSalesReportSheet(grid: unknown[][]): SalesReportSheet {
 
   const lines = [...totals.values()].map(({ bbSum, bbWeight, ...t }) => ({ ...t, buy_box_pct: bbWeight > 0 ? Math.round((bbSum / bbWeight) * 100) / 100 : null }));
   dates.sort();
-  return { lines, periodStart: dates[0] ?? null, periodEnd: dates[dates.length - 1] ?? null, skipped: { cancelled }, problems, found };
+  let days = foldDaily(daily, (d) => d.day);
+  let dailyByWeek = false;
+  if (days.length > MAX_DAILY_LINES) {
+    days = foldDaily(days, (d) => mondayOf(d.day));
+    dailyByWeek = true;
+  }
+  // Cancelled or returned lines dated outside the sold period still count: widen the period to cover them.
+  const allDays = days.map((d) => d.day).sort();
+  const periodStart = [dates[0], allDays[0]].filter(Boolean).sort()[0] ?? null;
+  const periodEnd = [dates[dates.length - 1], allDays[allDays.length - 1]].filter(Boolean).sort().pop() ?? null;
+  return { lines, daily: days.slice(0, MAX_DAILY_LINES), dailyByWeek, periodStart: periodStart ?? null, periodEnd: periodEnd ?? null, skipped: { cancelled, returned }, problems, found };
 }
 
 /** Days from start to end, both included. */

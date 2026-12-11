@@ -55,7 +55,17 @@ async function insertInChunks<T>(rows: T[], insert: (chunk: T[]) => PromiseLike<
 async function saveUpload(
   supabase: ServerSupabase,
   ws: Workspace,
-  input: { brand_id: string; marketplace: Marketplace; kind: ReportKind; file_name: string; rows: number; skus: number; period_start: string | null; period_end: string | null },
+  input: {
+    brand_id: string;
+    marketplace: Marketplace;
+    kind: ReportKind;
+    file_name: string;
+    rows: number;
+    skus: number;
+    period_start: string | null;
+    period_end: string | null;
+    daily_rows?: number;
+  },
   addLines: (uploadId: string) => Promise<void>,
 ) {
   const org = ws.organization.id;
@@ -71,6 +81,7 @@ async function saveUpload(
       sku_count: input.skus,
       period_start: input.period_start,
       period_end: input.period_end,
+      ...(input.kind === "sales" ? { daily_rows: input.daily_rows ?? 0 } : {}),
       created_by: ws.user.id,
     })
     .select("id")
@@ -83,15 +94,24 @@ async function saveUpload(
     throw err;
   }
   // Only now remove the older report, so a failed upload never loses data.
-  const { data: old, error: delError } = await supabase
+  // Listings: the newest replaces all older ones. Sales reports are kept as
+  // history for the Marketplace Performance agent: a new one replaces only
+  // older ones whose dates overlap and that are the same sort of file (with
+  // or without order dates), so a business report and an orders report for
+  // the same month are both kept.
+  let query = supabase
     .from("marketplace_report_uploads")
     .delete()
     .eq("organization_id", org)
     .eq("brand_id", input.brand_id)
     .eq("marketplace", input.marketplace)
     .eq("kind", input.kind)
-    .neq("id", upload.id)
-    .select("id");
+    .neq("id", upload.id);
+  if (input.kind === "sales" && input.period_start && input.period_end) {
+    query = query.lte("period_start", input.period_end).gte("period_end", input.period_start);
+    query = (input.daily_rows ?? 0) > 0 ? query.gt("daily_rows", 0) : query.eq("daily_rows", 0);
+  }
+  const { data: old, error: delError } = await query.select("id");
   if (delError) throw toServiceError(delError, "replace the older report");
   return old.length;
 }
@@ -120,6 +140,7 @@ export async function importSalesReport(supabase: ServerSupabase, ws: Workspace,
   await requireBrand(supabase, ws, input.brand_id);
   const org = ws.organization.id;
   const lines = input.lines.map((l) => ({ ...l, sku: normalizeSku(l.sku), listing_id: l.listing_id?.toUpperCase() || null }));
+  const daily = input.daily.map((d) => ({ ...d, sku: normalizeSku(d.sku) }));
   const replaced = await saveUpload(
     supabase,
     ws,
@@ -132,13 +153,13 @@ export async function importSalesReport(supabase: ServerSupabase, ws: Workspace,
       skus: new Set(lines.map((l) => l.sku)).size,
       period_start: input.period_start,
       period_end: input.period_end,
+      daily_rows: daily.length,
     },
-    (uploadId) =>
-      insertInChunks(
-        lines,
-        (chunk) => supabase.from("marketplace_sales").insert(chunk.map((l) => ({ ...l, organization_id: org, brand_id: input.brand_id, upload_id: uploadId, marketplace: input.marketplace }))),
-        "save the sales lines",
-      ),
+    async (uploadId) => {
+      const own = { organization_id: org, brand_id: input.brand_id, upload_id: uploadId, marketplace: input.marketplace };
+      await insertInChunks(lines, (chunk) => supabase.from("marketplace_sales").insert(chunk.map((l) => ({ ...l, ...own }))), "save the sales lines");
+      await insertInChunks(daily, (chunk) => supabase.from("marketplace_sales_daily").insert(chunk.map((d) => ({ ...d, ...own }))), "save the day-by-day sales");
+    },
   );
   return { lines: lines.length, replaced };
 }
@@ -179,7 +200,9 @@ async function readPaged<T>(read: (from: number, to: number) => PromiseLike<{ da
 
 async function buildReports(supabase: ServerSupabase, ws: Workspace, brandId: string, uploads: Awaited<ReturnType<typeof listUploads>>): Promise<MarketplaceReports[]> {
   const org = ws.organization.id;
-  const latest = (m: Marketplace, k: ReportKind) => uploads.find((u) => u.marketplace === m && u.kind === k);
+  // Uploads come newest first. Sales reports are kept as history, so use the one that reaches the latest date.
+  const latest = (m: Marketplace, k: ReportKind) =>
+    uploads.filter((u) => u.marketplace === m && u.kind === k).reduce<(typeof uploads)[number] | undefined>((best, u) => (!best || (u.period_end ?? "") > (best.period_end ?? "") ? u : best), undefined);
   return Promise.all(
     MARKETPLACES.map(async (marketplace): Promise<MarketplaceReports> => {
       const lu = latest(marketplace, "listings");

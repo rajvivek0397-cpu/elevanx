@@ -87,11 +87,13 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
       const res =
         parsed.kind === "listings"
           ? await safeAction(() => importListingsAction({ ...base, lines: parsed.sheet.lines }))
-          : await safeAction(() => importSalesReportAction({ ...base, period_start: period.from, period_end: period.to, lines: parsed.sheet.lines }));
+          : await safeAction(() => importSalesReportAction({ ...base, period_start: period.from, period_end: period.to, lines: parsed.sheet.lines, daily: fileDates ? parsed.sheet.daily : [] }));
       if (!res.ok) return setError(res.error);
       const r = res.data!;
       setNotice(
-        `Saved ${plural(r.lines, parsed.kind === "listings" ? "listing" : "SKU")} from the ${MARKETPLACE_LABELS[marketplace]} ${parsed.kind === "listings" ? "listings" : "sales"} report${r.replaced ? ", replacing the earlier one" : ""}.`,
+        `Saved ${plural(r.lines, parsed.kind === "listings" ? "listing" : "SKU")} from the ${MARKETPLACE_LABELS[marketplace]} ${parsed.kind === "listings" ? "listings" : "sales"} report${
+          r.replaced ? (parsed.kind === "listings" ? ", replacing the earlier one" : `, replacing ${r.replaced === 1 ? "an earlier report" : `${r.replaced} earlier reports`} for the same dates`) : ""
+        }.${parsed.kind === "sales" ? " It is also used by Marketplace performance." : ""}`,
       );
       setFile(null);
       router.refresh();
@@ -124,7 +126,9 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
       <p className="text-xs text-muted">
         Listings: Amazon All Listings or Active Listings report, Amazon suppressed listings, or the Flipkart listings export (SKU or ASIN/FSN; Price, MRP, Quantity, Status and
         Reason are used when present). Sales: Amazon Business Report &ldquo;Detail Page Sales and Traffic by Child Item&rdquo;, or a Flipkart sales or orders report (SKU and Units;
-        Sales, Sessions and Buy box % when present). Cancelled and returned orders are left out. A new report replaces the last one of the same kind.
+        Sales, Sessions and Buy box % when present), or the Amazon orders report. Cancelled and returned orders are left out of sales, and counted separately for
+        Marketplace performance. A new listings report replaces the last one. Sales reports are kept month after month, so the performance agent can show trends: a new one
+        only replaces an older one that covers the same dates.
       </p>
 
       {error ? <Alert tone="error">{error}</Alert> : null}
@@ -186,7 +190,20 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
                 {plural(parsed.sheet.lines.length, "SKU")}, {plural(parsed.sheet.lines.reduce((a, l) => a + l.units, 0), "unit")} sold
                 {parsed.sheet.found.revenue ? `, ₹${Math.round(parsed.sheet.lines.reduce((a, l) => a + (l.revenue ?? 0), 0)).toLocaleString("en-IN")} in sales` : ""}
               </li>
-              {parsed.sheet.skipped.cancelled ? <li className="text-muted">{plural(parsed.sheet.skipped.cancelled, "cancelled or returned order")} left out</li> : null}
+              {parsed.sheet.skipped.cancelled || parsed.sheet.skipped.returned ? (
+                <li className="text-muted">
+                  {[parsed.sheet.skipped.cancelled && plural(parsed.sheet.skipped.cancelled, "cancelled order"), parsed.sheet.skipped.returned && plural(parsed.sheet.skipped.returned, "returned order")]
+                    .filter(Boolean)
+                    .join(" and ")}{" "}
+                  left out of sales
+                </li>
+              ) : null}
+              {fileDates && parsed.sheet.daily.length ? (
+                <li className="text-muted">
+                  Has order dates: Marketplace performance will show weekly sales{parsed.sheet.found.revenue ? "" : " (units only, no rupee column found)"}, cancellations and returns
+                  {parsed.sheet.dailyByWeek ? " (a big file, so it is added up by week)" : ""}.
+                </li>
+              ) : null}
               <li className="text-muted">
                 Found: {["units", parsed.sheet.found.revenue && "sales in rupees", parsed.sheet.found.sessions && "sessions", parsed.sheet.found.buyBox && "buy box %"].filter(Boolean).join(", ")}
               </li>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LISTING_STATUSES, MARKETPLACES, MAX_LISTING_LINES, MAX_SALES_PERIOD_DAYS, MAX_SALES_REPORT_LINES, periodDays } from "@/lib/domain/marketplace-report";
+import { LISTING_STATUSES, MARKETPLACES, MAX_DAILY_LINES, MAX_LISTING_LINES, MAX_SALES_PERIOD_DAYS, MAX_SALES_REPORT_LINES, periodDays } from "@/lib/domain/marketplace-report";
 
 const sku = z
   .string()
@@ -43,6 +43,15 @@ export const importListingsSchema = z.object({
 });
 export type ImportListingsInput = z.infer<typeof importListingsSchema>;
 
+export const dailySalesSchema = z.object({
+  sku,
+  day: isoDate,
+  units: z.number().int().min(0).max(10_000_000),
+  revenue: rupees,
+  cancelled_units: z.number().int().min(0).max(10_000_000),
+  returned_units: z.number().int().min(0).max(10_000_000),
+});
+
 export const importSalesReportSchema = z
   .object({
     brand_id: z.uuid({ error: "Invalid brand" }),
@@ -51,7 +60,11 @@ export const importSalesReportSchema = z
     period_start: isoDate,
     period_end: isoDate,
     lines: z.array(salesTotalSchema).min(1, "The file has no sales lines.").max(MAX_SALES_REPORT_LINES, `At most ${MAX_SALES_REPORT_LINES} SKUs per file.`),
+    /** Day-by-day lines, only for files with order dates. */
+    daily: z.array(dailySalesSchema).max(MAX_DAILY_LINES, `At most ${MAX_DAILY_LINES} day lines per file.`).default([]),
   })
   .refine((v) => v.period_start <= v.period_end, { message: "The start date must be on or before the end date.", path: ["period_start"] })
-  .refine((v) => periodDays(v.period_start, v.period_end) <= MAX_SALES_PERIOD_DAYS, { message: "The report can cover at most one year.", path: ["period_end"] });
+  .refine((v) => periodDays(v.period_start, v.period_end) <= MAX_SALES_PERIOD_DAYS, { message: "The report can cover at most one year.", path: ["period_end"] })
+  // Weekly lines start on the Monday, which can be up to 6 days before the period.
+  .refine((v) => v.daily.every((d) => periodDays(d.day, v.period_start) <= 7 && d.day <= v.period_end), { message: "A day in the file is outside the report's dates.", path: ["daily"] });
 export type ImportSalesReportInput = z.infer<typeof importSalesReportSchema>;

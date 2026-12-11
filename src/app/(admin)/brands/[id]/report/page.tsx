@@ -33,6 +33,7 @@ export default async function ClientReportPage({ params }: { params: Promise<{ i
   const linkFor: Record<ReportSection, string> = {
     audit: `/audits?brand=${id}`,
     launch: `/audits?brand=${id}`,
+    performance: `/performance/${id}`,
     leakage: `/audits/marketplace/${id}`,
     catalogue: `/intelligence/new?brand=${id}`,
     pricing: data.catalogue ? `/pricing/${data.catalogue.runId}` : "/pricing",

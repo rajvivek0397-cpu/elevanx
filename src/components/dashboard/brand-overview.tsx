@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AlertTriangle, Boxes, CheckCircle2, HeartPulse, IndianRupee, Megaphone, ScanSearch, Tags} from "lucide-react";
+import { AlertTriangle, Boxes, CheckCircle2, HeartPulse, IndianRupee, Megaphone, ScanSearch, Tags, TrendingUp } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -28,7 +28,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
 
 const LEVEL_TONE: Record<Level, BadgeTone> = { attention: "red", watch: "amber", good: "green", no_data: "neutral" };
 
-const AREA_LABEL: Record<Area, string> = { audit: "Audit", leakage: "Sales leakage", stock: "Stock", ads: "Ads", pricing: "Pricing" };
+const AREA_LABEL: Record<Area, string> = { audit: "Audit", leakage: "Sales leakage", stock: "Stock", ads: "Ads", pricing: "Pricing", performance: "Performance" };
 
 /** What each column says, and where to go, when a brand has no data for that agent yet. */
 const EMPTY_CELL: Record<Area, string> = {
@@ -37,6 +37,7 @@ const EMPTY_CELL: Record<Area, string> = {
   stock: "Upload stock reports",
   ads: "Upload ad reports",
   pricing: "Add costs in Pricing",
+  performance: "Upload sales reports",
 };
 
 type Row = BrandSnapshot & { rating: BrandRating };
@@ -65,12 +66,25 @@ export function BrandOverviewView({ brands }: { brands: BrandSnapshot[] }) {
           <p className="text-sm text-muted">
             {anyData
               ? `${plural(t.needsAttention, "brand")} of ${t.brands} need${t.needsAttention === 1 ? "s" : ""} attention. Figures come from the reports and audits in each agent.`
-              : "Each brand's audit score, sales leakage, stock, ads and pricing in one place, once you add data to the agents."}
+              : "Each brand's audit score, sales trend, sales leakage, stock, ads and pricing in one place, once you add data to the agents."}
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+        <StatCard
+          label="Marketplace sales / 30 days"
+          value={t.performanceBrands ? rupees(t.marketplaceRevenue) : "—"}
+          icon={TrendingUp}
+          hint={
+            t.performanceBrands
+              ? t.marketplaceRevenueChangePct !== null
+                ? `${t.marketplaceRevenueChangePct > 0 ? "Up" : "Down"} ${Math.abs(t.marketplaceRevenueChangePct)}% on the period before`
+                : `Across ${plural(t.performanceBrands, "brand")} with sales reports`
+              : "Upload Amazon or Flipkart sales reports"
+          }
+          href="/performance"
+        />
         <StatCard
           label="Sales leakage a month"
           value={t.leakageBrands ? rupees(t.monthlyLeakage) : "—"}
@@ -141,6 +155,7 @@ export function BrandOverviewView({ brands }: { brands: BrandSnapshot[] }) {
                   <tr>
                     <th scope="col" className="px-6 py-3 font-medium">Brand</th>
                     <th scope="col" className="px-4 py-3 font-medium">Health score</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Sales trend</th>
                     <th scope="col" className="px-4 py-3 font-medium">Sales leakage</th>
                     <th scope="col" className="px-4 py-3 font-medium">Stock</th>
                     <th scope="col" className="px-4 py-3 font-medium">Ads</th>
@@ -233,6 +248,16 @@ function BrandRow({ row: r }: { row: Row }) {
         })}
       </td>
       <td className="px-4 py-3">
+        {cell("performance", r.performance ?? { state: "empty" }, () => {
+          const p = r.performance?.state === "ok" ? r.performance.data : null;
+          if (!p) return { main: "—" };
+          const health = p.healthAlerts.find((h) => h.level === "attention");
+          const main = p.monthlyRevenue === null ? "Health check only" : `${rupees(p.monthlyRevenue)} / 30 days`;
+          const change = p.revenueChangePct === null ? "No earlier period yet" : `${p.revenueChangePct > 0 ? "▲ +" : p.revenueChangePct < 0 ? "▼ " : ""}${p.revenueChangePct}% on before`;
+          return { main, sub: health ? "Account health needs attention" : change, tone: levelOf("performance") ? toneOf("performance") : "green" };
+        })}
+      </td>
+      <td className="px-4 py-3">
         {cell("leakage", r.leakage, () => {
           const l = r.leakage.state === "ok" ? r.leakage.data : null;
           if (!l || l.monthlyLoss <= 0) return { main: "₹0 a month", sub: "No lost sales found", tone: "green" };
@@ -278,8 +303,8 @@ export function BrandOverviewSkeleton() {
   return (
     <div className="mb-8 animate-pulse" aria-busy="true" aria-label="Loading brand health">
       <div className="mb-4 h-6 w-40 rounded-lg bg-line" />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="h-36 rounded-2xl bg-line/70" />
         ))}
       </div>

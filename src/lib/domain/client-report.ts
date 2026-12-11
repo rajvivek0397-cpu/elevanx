@@ -15,13 +15,16 @@ import type { InventoryAlert, InventorySummary } from "@/lib/domain/inventory";
 import type { InventoryReport } from "@/lib/ai/inventory";
 import type { AdsAnalysis } from "@/lib/domain/ads";
 import type { AdsReport } from "@/lib/ai/ads";
+import type { HealthAlert, PerformanceAnalysis, SkuPerformance } from "@/lib/domain/marketplace-performance";
+import type { PerformanceReport } from "@/lib/ai/marketplace-performance";
 
-export const REPORT_SECTIONS = ["audit", "launch", "leakage", "catalogue", "pricing", "inventory", "ads"] as const;
+export const REPORT_SECTIONS = ["audit", "launch", "performance", "leakage", "catalogue", "pricing", "inventory", "ads"] as const;
 export type ReportSection = (typeof REPORT_SECTIONS)[number];
 
 export const SECTION_LABELS: Record<ReportSection, string> = {
   audit: "Brand health audit",
   launch: "Launch readiness",
+  performance: "Marketplace performance",
   leakage: "Marketplace sales leakage",
   catalogue: "Catalogue and listings",
   pricing: "Pricing and margins",
@@ -33,6 +36,7 @@ export const SECTION_LABELS: Record<ReportSection, string> = {
 export const SECTION_HOW_TO_ADD: Record<ReportSection, string> = {
   audit: "Run a Basic or Advanced brand audit for the brand's website.",
   launch: "Run a Launch readiness audit (for brands not selling online yet).",
+  performance: "Upload the brand's Amazon or Flipkart sales or orders reports under Brand audits → Marketplace reports, month after month.",
   leakage: "Upload the brand's Amazon or Flipkart listings and sales reports under Brand audits.",
   catalogue: "Analyse the brand's SKU sheet in Product intelligence.",
   pricing: "Add unit costs or competitor prices in Pricing & market.",
@@ -46,6 +50,23 @@ export type ClientReportData = {
   generatedAt: string;
   audit: { id: string; completedAt: string; score: number | null; report: AuditReport } | null;
   launch: { id: string; completedAt: string; score: number | null; report: LaunchReport } | null;
+  performance: {
+    totals: PerformanceAnalysis["totals"];
+    marketplaces: {
+      marketplace: "amazon" | "flipkart";
+      monthlyRevenue: number | null;
+      revenueChangePct: number | null;
+      conversionPct: number | null;
+      buyBoxPct: number | null;
+      returnRatePct: number | null;
+    }[];
+    /** Biggest falls in sales, worst first. */
+    decliners: SkuPerformance[];
+    /** Biggest gains, best first. */
+    growers: SkuPerformance[];
+    healthAlerts: HealthAlert[];
+    report: { content: PerformanceReport; updatedAt: string; stale: boolean } | null;
+  } | null;
   leakage: MarketplaceLeakage | null;
   catalogue: {
     runId: string;
@@ -97,6 +118,28 @@ export function lossMakers(rows: SkuPricing[], limit = 10): LossMaker[] {
     .slice(0, limit);
 }
 
+/** The performance section from the agent's analysis, or null when it has nothing to show. */
+export function performanceSection(analysis: PerformanceAnalysis, report: NonNullable<ClientReportData["performance"]>["report"]): ClientReportData["performance"] {
+  if (analysis.totals.monthlyRevenue === null && !analysis.health.length) return null;
+  return {
+    totals: analysis.totals,
+    marketplaces: analysis.marketplaces
+      .filter((m) => m.current)
+      .map((m) => ({
+        marketplace: m.marketplace,
+        monthlyRevenue: m.current!.monthlyRevenue,
+        revenueChangePct: m.revenueChangePct,
+        conversionPct: m.traffic.current?.conversionPct ?? null,
+        buyBoxPct: m.traffic.current?.buyBoxPct ?? null,
+        returnRatePct: m.current!.returnRatePct,
+      })),
+    decliners: analysis.skus.filter((s) => (s.revenueChange ?? 0) < 0).sort((a, b) => (a.revenueChange ?? 0) - (b.revenueChange ?? 0)).slice(0, 5),
+    growers: analysis.skus.filter((s) => (s.revenueChange ?? 0) > 0).sort((a, b) => (b.revenueChange ?? 0) - (a.revenueChange ?? 0)).slice(0, 3),
+    healthAlerts: analysis.health.flatMap((h) => h.alerts),
+    report,
+  };
+}
+
 /** The sections the report has data for, in reading order. */
 export function includedSections(data: ClientReportData): ReportSection[] {
   return REPORT_SECTIONS.filter((s) => data[s] !== null);
@@ -127,6 +170,16 @@ export function headlineKpis(data: ClientReportData): Kpi[] {
       value: health.score === null ? "–" : `${health.score}/100`,
       hint: data.audit ? "Website, content, images, pricing, marketplaces" : "Compliance, catalogue, content, margins, operations",
       tone: scoreTone(health.score),
+    });
+  }
+  if (data.performance && data.performance.totals.monthlyRevenue !== null) {
+    const { monthlyRevenue, revenueChangePct } = data.performance.totals;
+    kpis.push({
+      key: "sales",
+      label: "Marketplace sales / 30 days",
+      value: inr(monthlyRevenue),
+      hint: revenueChangePct === null ? "Amazon and Flipkart, from the brand's own reports" : `${revenueChangePct > 0 ? "Up" : "Down"} ${Math.abs(revenueChangePct)}% on the period before`,
+      tone: revenueChangePct === null ? "neutral" : revenueChangePct <= -10 ? "bad" : revenueChangePct < 0 ? "warn" : "good",
     });
   }
   if (data.leakage) {
@@ -232,6 +285,18 @@ const INVENTORY_ACTION: Record<InventoryReport["actions"][number]["action"], str
   add_data: "Add data",
   review: "Review",
 };
+const PERFORMANCE_ACTION: Record<PerformanceReport["actions"][number]["action"], string> = {
+  fix_listing: "Fix the listing",
+  win_buy_box: "Win back the buy box",
+  restock: "Restock",
+  reduce_returns: "Cut returns",
+  reduce_cancellations: "Cut cancellations",
+  improve_ratings: "Improve ratings",
+  fix_account_health: "Fix account health",
+  push_winner: "Push a winner",
+  investigate: "Look into",
+  add_data: "Add data",
+};
 const ADS_ACTION: Record<AdsReport["actions"][number]["action"], string> = {
   add_negative: "Add as negative keyword",
   lower_bid: "Lower the bid",
@@ -260,6 +325,31 @@ function sectionPriorities(data: ClientReportData): Priority[][] {
       .sort((a, b) => LEVEL[a.impact] - LEVEL[b.impact])
       .map((a) => ({ title: a.title, detail: `${a.detail} (${LAUNCH_AREA_LABELS[a.area]})`, area: "launch" as const, urgency: LEVEL[a.impact] }));
     lists.push([...blockers, ...actions]);
+  }
+  if (data.performance?.report) {
+    lists.push(
+      [...data.performance.report.content.actions]
+        .sort((a, b) => WHEN[a.urgency] - WHEN[b.urgency])
+        .map((a) => ({ title: `${PERFORMANCE_ACTION[a.action]}: ${a.target}`, detail: a.note, area: "performance" as const, urgency: WHEN[a.urgency] })),
+    );
+  } else if (data.performance) {
+    const health = data.performance.healthAlerts
+      .filter((a) => a.level === "attention")
+      .map((a) => ({
+        title: `Fix ${MARKETPLACE_NAME[a.marketplace]} ${a.metric.charAt(0).toLowerCase()}${a.metric.slice(1)}`,
+        detail: `It is ${a.value}; it should be ${a.limit}. Accounts past these limits can be suspended.`,
+        area: "performance" as const,
+        urgency: 0 as const,
+      }));
+    const falls = data.performance.decliners
+      .filter((s) => (s.revenueChange ?? 0) < 0)
+      .map((s) => ({
+        title: `Find out why ${s.sku} is selling less on ${MARKETPLACE_NAME[s.marketplace]}`,
+        detail: `Sales fell by ${inr(-(s.revenueChange ?? 0))} a month${s.revenueChangePct !== null ? ` (${s.revenueChangePct}%)` : ""}. Check stock, the buy box, price and recent reviews.`,
+        area: "performance" as const,
+        urgency: 1 as const,
+      }));
+    lists.push([...health, ...falls]);
   }
   if (data.leakage && data.leakage.items.length) {
     lists.push(
@@ -355,6 +445,10 @@ export function openingSummary(data: ClientReportData): string {
   const parts: string[] = [];
   if (data.audit && data.audit.score !== null) parts.push(`${data.brand.name} scores ${data.audit.score}/100 on our brand health audit`);
   else if (data.launch && data.launch.score !== null) parts.push(`${data.brand.name} is ${data.launch.score}/100 ready to launch online`);
+  if (data.performance?.totals.revenueChangePct != null && data.performance.totals.monthlyRevenue !== null) {
+    const c = data.performance.totals.revenueChangePct;
+    parts.push(`marketplace sales are ${c >= 0 ? "up" : "down"} ${Math.abs(c)}% to about ${inr(data.performance.totals.monthlyRevenue)} a month`);
+  }
   if (data.leakage && data.leakage.monthly_loss > 0) parts.push(`about ${inr(data.leakage.monthly_loss)} of marketplace sales is leaking every month`);
   if (data.ads && data.ads.totals.wastedSpend > 0) parts.push(`${inr(data.ads.totals.wastedSpend)} of ad spend brought no orders`);
   if (data.inventory) {
