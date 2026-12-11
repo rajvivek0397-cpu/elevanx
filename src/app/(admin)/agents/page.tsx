@@ -70,6 +70,10 @@ export default async function AgentsPage() {
                   <Link href="/audits" className="text-sm font-medium text-brand-600 hover:text-brand-700">
                     Open audit workspace →
                   </Link>
+                ) : agent.slug === "product-intelligence" ? (
+                  <Link href="/intelligence" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+                    Open product intelligence →
+                  </Link>
                 ) : (
                   <button type="button" disabled className="inline-flex cursor-not-allowed items-center gap-1.5 text-sm text-muted">
                     <Construction className="size-4" aria-hidden /> Not available yet

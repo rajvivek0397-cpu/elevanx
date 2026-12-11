@@ -9,7 +9,8 @@ AI e-commerce accelerator for Indian D2C and retail brands. This repository hold
 | **Dashboard** | Onboarded brands, registered SKUs, pending onboarding, completed audits, pending tasks, recent activity, and two charts. Every number is a live count from the workspace. |
 | **Brands** | Add and edit brands (name, website, category, country, contact), change onboarding status, view the brand profile with tasks and audits. |
 | **Product catalogue** | Add, edit and delete products; search by SKU; filter by category and brand; MRP and selling price in ₹ with discount. CSV upload with a dry-run preview that flags invalid rows and duplicate SKUs (inside the file and already in the catalogue). |
-| **AI agents** | The eight agents, each marked *Beta*, *In development* or *Planned*. Only the Brand Health Audit can be run. |
+| **Product intelligence** (beta) | Upload a brand's SKU sheet (Excel or CSV, up to 500 SKUs). Plain-code checks score every SKU, list missing attributes and flag listing problems (titles, content, images, price vs MRP, HSN, GST, barcodes, duplicates). An optional AI step uses Claude to map marketplace categories and write catalogue opportunities. Results are saved per brand. |
+| **AI agents** | The eight agents, each marked *Beta*, *In development* or *Planned*. Brand Health Audit and Product Intelligence can be run. |
 | **Brand audits** | The Brand Health Audit agent (beta). Pick a brand, confirm its website, choose a *basic* (website only) or *advanced* (website + catalogue) audit and run it. The report scores Website and UX, Product content, Image quality, Pricing strategy and Marketplace readiness out of 100, lists the top fixes and sales-leakage signals, and can be saved as a PDF. |
 
 ## Stack
@@ -58,6 +59,7 @@ tests/                 Unit tests (Vitest)
    ```bash
    cp .env.example .env.local
    # fill in NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+   # optional: ANTHROPIC_API_KEY to turn on the AI steps
    ```
 4. **Auth settings** in Supabase: set the Site URL to your app URL and add `<app-url>/auth/confirm` to the redirect URLs. Once your team has accounts, you can turn off public sign-ups.
 5. **Run it:**
@@ -87,8 +89,16 @@ The run starts from a Server Action and continues after the response with Next.j
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` / `npm run typecheck` | ESLint and TypeScript |
-| `npm test` | Unit tests (CSV analysis, validation, metrics, audit engine) |
+| `npm test` | Unit tests (CSV analysis, validation, metrics, audit engine, product intelligence checks and AI request shape) |
 | `npm run test:db` | Applies the migrations to a throwaway local Postgres database and runs the RLS test suite |
+
+## Product intelligence
+
+1. **Product intelligence > New analysis**, pick the brand and upload its product master (`.xlsx` or `.csv`). Column names are matched automatically (for example *Seller SKU*, *Product Name*, *Bullet Point 1*, *Image URL 1*, *HSN Code*, *GST %*). The header row may sit below title rows. Only SKU and title columns are required.
+2. The **rule checks** run at once, in plain code, at no cost: completeness and readiness score per SKU (0 to 100), missing details, and listing problems with a suggested fix. Nothing is added to the product catalogue.
+3. **Run AI analysis** (needs `ANTHROPIC_API_KEY`): `claude-haiku-5-5` categorises SKUs in batches of 20, then `claude-opus-5-5` writes the catalogue-level opportunities and next steps from the computed numbers. The summary call has Anthropic's server-side refusal fallback switched on. Products unchanged since an earlier analysis of the same brand reuse their earlier AI results. A 250-SKU sheet costs about ₹20 of API usage (estimate).
+
+The AI step runs as a series of short requests from the browser, so keep the page open until it finishes; if it stops, *Continue AI analysis* picks up where it left off.
 
 ## CSV format
 
@@ -96,6 +106,6 @@ Required columns: `sku`, `name`, `mrp`, `selling_price`. Optional: `category`. C
 
 ## Not built yet
 
-- The AI agents themselves, including the audit engine that would pick up queued audit jobs.
+- The other AI agents, including the audit engine that would pick up queued audit jobs.
 - Inviting teammates and changing roles (memberships are currently created when a workspace is set up).
 - Client-facing dashboards for brands.

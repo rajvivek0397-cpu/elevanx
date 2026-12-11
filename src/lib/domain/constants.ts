@@ -74,3 +74,9 @@ export const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
 export function canDeleteBrands(role: Enums<"org_role">) {
   return role === "owner" || role === "admin";
 }
+
+// Product Intelligence: the plan targets 100–250 SKUs per brand; allow headroom.
+export const MAX_INTELLIGENCE_ROWS = 500;
+export const MAX_INTELLIGENCE_FILE_BYTES = 5 * 1024 * 1024;
+/** SKUs sent to Claude per request in the categorisation step. */
+export const INTELLIGENCE_AI_BATCH_SIZE = 20;

@@ -1,5 +1,5 @@
-// Product roadmap for ElevanX AI agents. Brand Health Audit runs in beta;
-// the rest are not operational yet.
+// Product roadmap for ElevanX AI agents. Brand Health Audit and Product
+// Intelligence run in beta; the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -37,10 +37,14 @@ export const AGENTS: AgentDefinition[] = [
   {
     slug: "product-intelligence",
     name: "Product Intelligence",
-    summary: "Checks catalogue completeness and flags weak or missing product data across SKUs.",
-    plannedCapabilities: ["Attribute completeness scoring", "Category mapping suggestions", "Variant grouping"],
-    status: "planned",
-    needs: ["Product catalogue"],
+    summary: "Analyses a brand's SKU sheet: flags missing details and listing problems, maps marketplace categories and finds opportunities.",
+    plannedCapabilities: [
+      "Excel or CSV SKU sheet upload",
+      "Missing-attribute and listing checks per SKU",
+      "AI marketplace categories and catalogue opportunities",
+    ],
+    status: "beta",
+    needs: ["SKU sheet (Excel or CSV)", "Claude API key for the AI step"],
   },
   {
     slug: "content-listing",

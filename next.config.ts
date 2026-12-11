@@ -5,8 +5,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
-    // CSV imports send up to 2,000 product rows to a Server Action.
-    serverActions: { bodySizeLimit: "2mb" },
+    // CSV imports send up to 2,000 product rows, and Product Intelligence up to
+    // 500 SKU rows with descriptions and image links, to a Server Action.
+    serverActions: { bodySizeLimit: "4mb" },
   },
   turbopack: {
     rules: {
