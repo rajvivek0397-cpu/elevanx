@@ -16,7 +16,8 @@ import {
   missingRequiredColumns,
   type ColumnMapping,
 } from "@/lib/domain/product-intelligence";
-import { readGrid } from "./read-grid";
+import { checkSheetFile, readGrid, SHEET_ACCEPT } from "./read-grid";
+import { safeAction } from "@/components/ui/safe-action";
 import { MAX_INTELLIGENCE_FILE_BYTES, MAX_INTELLIGENCE_ROWS } from "@/lib/domain/constants";
 
 type Parsed = { fileName: string; headers: string[]; rows: Record<string, unknown>[]; headerLine: number; mapping: ColumnMapping };
@@ -33,9 +34,8 @@ export function SheetUploader({ brands, defaultBrandId }: { brands: { id: string
     setError(null);
     setParsed(null);
     if (!file) return;
-    if (/\.xls$/i.test(file.name)) return setError("Old .xls files aren't supported. In Excel, use File > Save As > .xlsx, then upload again.");
-    if (!/\.(csv|xlsx)$/i.test(file.name)) return setError("Please choose an Excel (.xlsx) or CSV file.");
-    if (file.size > MAX_INTELLIGENCE_FILE_BYTES) return setError("The file is larger than 5 MB. Remove image columns you don't need, or split it.");
+    const bad = checkSheetFile(file, MAX_INTELLIGENCE_FILE_BYTES);
+    if (bad) return setError(bad);
 
     setReading(true);
     try {
@@ -52,7 +52,7 @@ export function SheetUploader({ brands, defaultBrandId }: { brands: { id: string
       if (records.length > MAX_INTELLIGENCE_ROWS) return setError(`The sheet has ${records.length} products. The limit is ${MAX_INTELLIGENCE_ROWS} per analysis; split it into smaller files.`);
       setParsed({ fileName: file.name, headers, rows: records, headerLine, mapping });
     } catch (err) {
-      setError(`Couldn't read the file: ${err instanceof Error ? err.message : "unknown error"}. Check it opens in Excel.`);
+      setError(`Couldn't read the file: ${err instanceof Error ? err.message : "unknown error"}. Open it in Excel, choose File > Save As > CSV, and upload that file.`);
     } finally {
       setReading(false);
     }
@@ -62,7 +62,7 @@ export function SheetUploader({ brands, defaultBrandId }: { brands: { id: string
     start(async () => {
       if (!parsed || !brandId) return;
       setError(null);
-      const res = await createIntelligenceRunAction({ brand_id: brandId, file_name: parsed.fileName, headers: parsed.headers, rows: parsed.rows });
+      const res = await safeAction(() => createIntelligenceRunAction({ brand_id: brandId, file_name: parsed.fileName, headers: parsed.headers, rows: parsed.rows }));
       if (res.ok && res.data) router.push(`/intelligence/${res.data.id}`);
       else if (!res.ok) setError(res.error);
     });
@@ -101,7 +101,7 @@ export function SheetUploader({ brands, defaultBrandId }: { brands: { id: string
             <input
               id="pi-file"
               type="file"
-              accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              accept={SHEET_ACCEPT}
               onChange={(e) => onFile(e.target.files?.[0])}
               className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
             />

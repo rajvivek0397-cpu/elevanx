@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Download, Loader2, Upload } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { readGrid } from "@/components/intelligence/read-grid";
+import { checkSheetFile, readGrid, SHEET_ACCEPT } from "@/components/intelligence/read-grid";
+import { safeAction } from "@/components/ui/safe-action";
 import { importPricingSheetAction } from "@/lib/actions/pricing";
 import { MAX_PRICING_SHEET_ROWS, readPricingSheet, type PricingSheet } from "@/lib/domain/pricing-sheet";
 
@@ -30,8 +31,8 @@ export function PricingSheetUploader({ runId, skus }: { runId: string; skus: str
     setNotice(null);
     setSheet(null);
     if (!file) return;
-    if (!/\.(csv|xlsx)$/i.test(file.name)) return setError("Please choose an Excel (.xlsx) or CSV file.");
-    if (file.size > 5 * 1024 * 1024) return setError("The file is larger than 5 MB.");
+    const bad = checkSheetFile(file, 5 * 1024 * 1024);
+    if (bad) return setError(bad);
     try {
       const parsed = readPricingSheet(await readGrid(file));
       if (parsed.costs.length + parsed.competitors.length > MAX_PRICING_SHEET_ROWS) return setError(`The file has more than ${MAX_PRICING_SHEET_ROWS} rows. Split it.`);
@@ -46,7 +47,7 @@ export function PricingSheetUploader({ runId, skus }: { runId: string; skus: str
     start(async () => {
       if (!sheet) return;
       setError(null);
-      const res = await importPricingSheetAction({ run_id: runId, costs: sheet.costs, competitors: sheet.competitors, replace_competitors: replace });
+      const res = await safeAction(() => importPricingSheetAction({ run_id: runId, costs: sheet.costs, competitors: sheet.competitors, replace_competitors: replace }));
       if (!res.ok) return setError(res.error);
       const r = res.data!;
       setNotice(
@@ -68,7 +69,7 @@ export function PricingSheetUploader({ runId, skus }: { runId: string; skus: str
         <input
           type="file"
           aria-label="Pricing sheet"
-          accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          accept={SHEET_ACCEPT}
           onChange={(e) => onFile(e.target.files?.[0])}
           className="block text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
         />

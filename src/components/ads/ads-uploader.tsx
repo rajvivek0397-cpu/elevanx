@@ -6,7 +6,8 @@ import { Download, Loader2, Upload } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/field";
-import { readGrid } from "@/components/intelligence/read-grid";
+import { checkSheetFile, readGrid, SHEET_ACCEPT } from "@/components/intelligence/read-grid";
+import { safeAction } from "@/components/ui/safe-action";
 import { importAdsAction } from "@/lib/actions/ads";
 import { ADS_MARKETPLACE_LABELS, ADS_MARKETPLACES, ADS_REPORT_TYPE_LABELS, ADS_REPORT_TYPES, type AdsMarketplace, type AdsReportType } from "@/lib/domain/ads";
 import { guessAdsFile, MAX_AD_LINES, readAdsSheet } from "@/lib/domain/ads-sheet";
@@ -39,8 +40,8 @@ export function AdsUploader({ brandId }: { brandId: string }) {
     setNotice(null);
     setFile(null);
     if (!f) return;
-    if (!/\.(csv|xlsx)$/i.test(f.name)) return setError("Please choose an Excel (.xlsx) or CSV file.");
-    if (f.size > 15 * 1024 * 1024) return setError("The file is larger than 15 MB. Download a shorter period, or a summary report.");
+    const bad = checkSheetFile(f, 15 * 1024 * 1024);
+    if (bad) return setError(bad);
     try {
       const grid = await readGrid(f);
       const guess = guessAdsFile(grid, f.name);
@@ -58,15 +59,17 @@ export function AdsUploader({ brandId }: { brandId: string }) {
     start(async () => {
       if (!sheet || !file) return;
       setError(null);
-      const res = await importAdsAction({
-        brand_id: brandId,
-        marketplace,
-        report_type: reportType,
-        file_name: file.name,
-        period_start: sheet.periodStart,
-        period_end: sheet.periodEnd,
-        lines: sheet.lines.map(toAdLineTuple),
-      });
+      const res = await safeAction(() =>
+        importAdsAction({
+          brand_id: brandId,
+          marketplace,
+          report_type: reportType,
+          file_name: file.name,
+          period_start: sheet.periodStart,
+          period_end: sheet.periodEnd,
+          lines: sheet.lines.map(toAdLineTuple),
+        }),
+      );
       if (!res.ok) return setError(res.error);
       const r = res.data!;
       setNotice(
@@ -84,7 +87,7 @@ export function AdsUploader({ brandId }: { brandId: string }) {
         <input
           type="file"
           aria-label="Ad report or total sales file"
-          accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          accept={SHEET_ACCEPT}
           onChange={(e) => onFile(e.target.files?.[0])}
           className="block text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
         />

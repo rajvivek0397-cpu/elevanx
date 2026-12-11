@@ -5,9 +5,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
-    // CSV imports send up to 2,000 product rows, and Product Intelligence up to
-    // 500 SKU rows with descriptions and image links, to a Server Action.
-    serverActions: { bodySizeLimit: "4mb" },
+    // Uploads are read in the browser and the rows are sent to a Server Action:
+    // up to 500 SKU rows with every column of an Amazon flat file, or 10,000
+    // listing, ad or search-term lines with titles. 4 MB was too small for
+    // those, and the upload failed with no message, so allow 25 MB.
+    serverActions: { bodySizeLimit: "25mb" },
+    // src/proxy.ts runs on every page, and it cuts request bodies at 10 MB by
+    // default, which would cut the same uploads short. Keep it in step.
+    proxyClientMaxBodySize: "25mb",
   },
   turbopack: {
     rules: {

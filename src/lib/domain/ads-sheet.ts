@@ -78,19 +78,8 @@ function mapHeaders(headers: string[]): HeaderMap {
 
 const cellText = (v: unknown) => (v === null || v === undefined ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).trim());
 
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-
 /** Dates as YYYY-MM-DD, also from report styles like "Dec 01, 2026" and "01-Dec-2026". */
-export function adDate(value: unknown): string | null {
-  const d = dateFrom(value);
-  if (d) return d;
-  const s = cellText(value).toLowerCase();
-  let m = s.match(/^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/);
-  if (m && MONTHS.includes(m[1])) return `${m[3]}-${String(MONTHS.indexOf(m[1]) + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}`;
-  m = s.match(/^(\d{1,2})[\s-]([a-z]{3})[a-z]*[\s-,]+(\d{4})/);
-  if (m && MONTHS.includes(m[2])) return `${m[3]}-${String(MONTHS.indexOf(m[2]) + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  return null;
-}
+export const adDate = (value: unknown): string | null => dateFrom(value);
 
 function findHeader(grid: unknown[][]) {
   for (let i = 0; i < Math.min(grid.length, 10); i++) {

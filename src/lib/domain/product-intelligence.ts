@@ -180,13 +180,20 @@ function text(value: unknown, max = MAX_TEXT): string | undefined {
   return s.slice(0, max);
 }
 
-/** "₹1,299.00", "Rs. 1299", "INR 1299", 1299 -> 1299. */
+/** "₹1,299.00", "Rs. 1299", "INR 1299", "1299 INR", 1299 -> 1299; "(50)" -> -50. */
 export function parseNumber(value: unknown): number | undefined {
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
   const s = text(value);
   if (!s) return undefined;
-  const cleaned = s.replace(/^(₹|rs\.?|inr)\s*/i, "").replace(/[,%\s]/g, "");
-  if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return undefined;
+  let cleaned = s
+    .replace(/^[-–]$/, "")
+    .replace(/^(₹|rs\.?|inr|\$|usd|€|£)\s*/i, "")
+    .replace(/\s*(₹|rs\.?|inr|usd)$/i, "")
+    .replace(/[,%\s]/g, "");
+  // Accounting style negatives: (123.45)
+  const paren = /^\((.*)\)$/.exec(cleaned);
+  if (paren) cleaned = `-${paren[1]}`;
+  if (!/^[-+]?(\d+(\.\d*)?|\.\d+)$/.test(cleaned)) return undefined;
   return Number(cleaned);
 }
 
@@ -591,7 +598,7 @@ export function gridToRecords(grid: unknown[][]) {
   // Blank or repeated headers get a unique name so no column is lost.
   const seen = new Map<string, number>();
   const headers = grid[headerIndex].map((c, i) => {
-    const base = cellText(c) || `Column ${i + 1}`;
+    const base = cellText(c).slice(0, 180) || `Column ${i + 1}`;
     const n = (seen.get(base) ?? 0) + 1;
     seen.set(base, n);
     return n > 1 ? `${base} (${n})` : base;
