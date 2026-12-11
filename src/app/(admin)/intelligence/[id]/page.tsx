@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Lightbulb, ListOrdered, PenLine, Sparkles, Upload } from "lucide-react";
+import { AlertTriangle, ArrowLeft, IndianRupee, Lightbulb, ListOrdered, PenLine, Sparkles, Upload } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -92,6 +92,9 @@ export default async function IntelligenceRunPage({ params }: { params: Promise<
                 <Upload className="size-4" aria-hidden /> Analyse a new sheet
               </ButtonLink>
             ) : null}
+            <ButtonLink href={`/pricing/${run.id}`} variant="secondary">
+              <IndianRupee className="size-4" aria-hidden /> Pricing
+            </ButtonLink>
             <ButtonLink href={`/listings/${run.id}`}>
               <PenLine className="size-4" aria-hidden /> Write listings
             </ButtonLink>

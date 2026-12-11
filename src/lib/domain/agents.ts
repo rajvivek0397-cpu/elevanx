@@ -1,5 +1,6 @@
 // Product roadmap for ElevanX AI agents. Brand Health Audit, Product
-// Intelligence and Content & Listing run in beta; the rest are not operational yet.
+// Intelligence, Content & Listing and Pricing & Market Intelligence run in beta;
+// the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -87,11 +88,19 @@ export const AGENTS: AgentDefinition[] = [
   },
   {
     slug: "pricing-intelligence",
-    name: "Pricing Intelligence",
-    summary: "Compares selling price against MRP and market references to support pricing decisions.",
-    plannedCapabilities: ["Discount-depth analysis", "Price-band positioning", "MRP compliance checks"],
-    status: "planned",
-    needs: ["Product catalogue with MRP and selling price"],
+    href: "/pricing",
+    usesClaude: true,
+    name: "Pricing & Market Intelligence",
+    summary: "Works out profit and margin per SKU after Amazon and Flipkart fees and GST, recommends a selling price, compares it with competitor prices and writes a positioning report.",
+    plannedCapabilities: [
+      "Editable Amazon and Flipkart fee tables (commission, closing/fixed, collection, shipping, GST), marked as assumed until checked",
+      "Margin and profit calculator per SKU and marketplace",
+      "Recommended selling price against a target margin and the competitor median",
+      "Competitor prices typed in or uploaded from CSV (no scraping)",
+      "AI competitive positioning report",
+    ],
+    status: "beta",
+    needs: ["Product intelligence analysis of the SKU sheet", "Unit costs per SKU", "Competitor prices", "Claude API key for the report"],
   },
   {
     slug: "inventory-management",

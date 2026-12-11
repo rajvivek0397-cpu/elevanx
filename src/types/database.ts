@@ -400,6 +400,126 @@ export type Database = {
           },
         ];
       };
+      pricing_settings: {
+        Row: {
+          organization_id: string;
+          settings: Json;
+          updated_by: string | null;
+        } & Timestamps;
+        Insert: { organization_id: string; settings: Json; updated_by?: string | null; updated_at?: string };
+        Update: { settings?: Json; updated_by?: string | null; updated_at?: string };
+        Relationships: [];
+      };
+      pricing_costs: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          unit_cost: number;
+          packaging_cost: number;
+          other_cost: number;
+          updated_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          unit_cost: number;
+          packaging_cost?: number;
+          other_cost?: number;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: { unit_cost?: number; packaging_cost?: number; other_cost?: number; updated_by?: string | null; updated_at?: string };
+        Relationships: [
+          {
+            foreignKeyName: "pricing_costs_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      competitor_prices: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          marketplace: "amazon" | "flipkart" | "website" | "other";
+          competitor: string;
+          product: string | null;
+          price: number;
+          url: string | null;
+          observed_on: string;
+          source: "manual" | "csv";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          marketplace: "amazon" | "flipkart" | "website" | "other";
+          competitor: string;
+          product?: string | null;
+          price: number;
+          url?: string | null;
+          observed_on?: string;
+          source?: "manual" | "csv";
+          created_by: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "competitor_prices_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      pricing_reports: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          run_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          run_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model?: string | null;
+          created_by: string;
+        };
+        Update: { report?: Json; inputs_hash?: string; ai_model?: string | null; created_by?: string | null; updated_at?: string };
+        Relationships: [
+          {
+            foreignKeyName: "pricing_reports_run_id_organization_id_fkey";
+            columns: ["run_id", "organization_id"];
+            isOneToOne: true;
+            referencedRelation: "product_intelligence_runs";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "pricing_reports_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
       activity_log: {
         Row: {
           id: number;
