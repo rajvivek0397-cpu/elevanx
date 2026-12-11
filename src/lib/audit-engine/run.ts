@@ -8,6 +8,8 @@ import { analysePricing, type CatalogueProduct } from "@/lib/domain/audit-pricin
 import { STALE_RUN_MS } from "@/lib/domain/audits";
 import { overallScore, type AuditReport } from "@/lib/validation/audit-report";
 import { collectSiteEvidence } from "./collect";
+import { runLaunchAudit } from "./launch";
+import { launchInputsSchema, type LaunchReport } from "@/lib/validation/launch-readiness";
 import { analyseBrand, AuditAnalysisError } from "./analyze";
 import { FetchBlockedError } from "./safe-fetch";
 import type { AuditEngineConfig } from "./config";
@@ -37,7 +39,7 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
   try {
     const { data: job, error } = await supabase
       .from("audit_jobs")
-      .select("id, brand_id, website_url, audit_type, status, brands ( name, category, country )")
+      .select("id, brand_id, website_url, audit_type, launch_inputs, status, brands ( name, category, country )")
       .eq("organization_id", ws.organization.id)
       .eq("id", jobId)
       .maybeSingle();
@@ -45,46 +47,58 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
     if (!job || job.status !== "running" || !job.brands) throw new ServiceError("The audit job is no longer running.");
     brandName = job.brands.name;
 
-    let catalogue: CatalogueProduct[] = [];
-    if (job.audit_type === "advanced") {
-      const { data: products, error: productsError } = await supabase
-        .from("products")
-        .select("sku, name, category, mrp, selling_price")
-        .eq("organization_id", ws.organization.id)
-        .eq("brand_id", job.brand_id)
-        .limit(2000);
-      if (productsError) throw toServiceError(productsError, "load the catalogue");
-      catalogue = (products ?? []).map((p) => ({ ...p, mrp: Number(p.mrp), selling_price: Number(p.selling_price) }));
+    const brand = { name: job.brands.name, category: job.brands.category, country: job.brands.country };
+    let report: AuditReport | LaunchReport;
+    let pagesAnalyzed: number | null = null;
+
+    if (job.audit_type === "launch") {
+      const inputs = launchInputsSchema.safeParse(job.launch_inputs);
+      if (!inputs.success) throw new ServiceError("The launch checklist for this audit is missing or invalid. Start a new launch readiness audit.");
+      report = await runLaunchAudit(supabase, ws, config, { brandId: job.brand_id, brand, inputs: inputs.data });
+    } else {
+      if (!job.website_url) throw new ServiceError("This audit has no website address.");
+      let catalogue: CatalogueProduct[] = [];
+      if (job.audit_type === "advanced") {
+        const { data: products, error: productsError } = await supabase
+          .from("products")
+          .select("sku, name, category, mrp, selling_price")
+          .eq("organization_id", ws.organization.id)
+          .eq("brand_id", job.brand_id)
+          .limit(2000);
+        if (productsError) throw toServiceError(productsError, "load the catalogue");
+        catalogue = (products ?? []).map((p) => ({ ...p, mrp: Number(p.mrp), selling_price: Number(p.selling_price) }));
+      }
+
+      const evidence = await collectSiteEvidence(job.website_url);
+      const pricing = analysePricing(evidence.websiteProducts, catalogue);
+      const { output } = await analyseBrand(config, {
+        brand,
+        websiteUrl: job.website_url,
+        auditType: job.audit_type,
+        evidence,
+        catalogue,
+        pricing,
+      });
+
+      report = {
+        ...output,
+        version: 1,
+        audit_type: job.audit_type,
+        models: { extraction: config.extractionModel, analysis: config.analysisModel },
+        generated_at: new Date().toISOString(),
+        evidence: {
+          pages: evidence.pages.map((p) => ({ url: p.url, title: p.title, status: p.status })),
+          website_products_found: evidence.websiteProducts.length,
+          catalogue_products: catalogue.length,
+          matched_products: pricing.matches.length,
+          price_mismatches: pricing.mismatches,
+          images_reviewed: evidence.images.length,
+          shopify_catalog: evidence.shopifyCatalog,
+        },
+      };
+      pagesAnalyzed = evidence.pages.length;
     }
-
-    const evidence = await collectSiteEvidence(job.website_url);
-    const pricing = analysePricing(evidence.websiteProducts, catalogue);
-    const { output } = await analyseBrand(config, {
-      brand: { name: job.brands.name, category: job.brands.category, country: job.brands.country },
-      websiteUrl: job.website_url,
-      auditType: job.audit_type,
-      evidence,
-      catalogue,
-      pricing,
-    });
-
-    const report: AuditReport = {
-      ...output,
-      version: 1,
-      audit_type: job.audit_type,
-      models: { extraction: config.extractionModel, analysis: config.analysisModel },
-      generated_at: new Date().toISOString(),
-      evidence: {
-        pages: evidence.pages.map((p) => ({ url: p.url, title: p.title, status: p.status })),
-        website_products_found: evidence.websiteProducts.length,
-        catalogue_products: catalogue.length,
-        matched_products: pricing.matches.length,
-        price_mismatches: pricing.mismatches,
-        images_reviewed: evidence.images.length,
-        shopify_catalog: evidence.shopifyCatalog,
-      },
-    };
-    const score = overallScore(output.areas);
+    const score = overallScore(report.areas);
 
     const { error: saveError } = await supabase
       .from("audit_jobs")
@@ -94,7 +108,7 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
         report: report as unknown as Json,
         overall_score: score,
         model: config.analysisModel,
-        pages_analyzed: evidence.pages.length,
+        pages_analyzed: pagesAnalyzed,
       })
       .eq("organization_id", ws.organization.id)
       .eq("id", jobId)
@@ -105,7 +119,7 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
       entityType: "audit_job",
       entityId: jobId,
       action: "completed",
-      summary: `Brand health audit for ${brandName} completed${score !== null ? `: ${score}/100` : ""}`,
+      summary: `${job.audit_type === "launch" ? "Launch readiness" : "Brand health"} audit for ${brandName} completed${score !== null ? `: ${score}/100` : ""}`,
     });
   } catch (err) {
     const message =

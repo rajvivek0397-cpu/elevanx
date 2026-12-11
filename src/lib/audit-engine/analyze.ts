@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { auditModelOutputSchema, type AuditModelOutput, type AuditType } from "@/lib/validation/audit-report";
+import { auditModelOutputSchema, type AuditModelOutput, type WebsiteAuditType } from "@/lib/validation/audit-report";
 import type { PricingAnalysis, CatalogueProduct } from "@/lib/domain/audit-pricing";
 import type { AuditEngineConfig } from "./config";
 import type { SiteEvidence } from "./collect";
@@ -13,7 +13,7 @@ import type { SiteEvidence } from "./collect";
 // 2. The stronger model reads those observations plus the measured facts and
 //    writes the scored report (analysis).
 
-const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1"]);
+export const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1"]);
 
 export class AuditAnalysisError extends Error {}
 
@@ -54,11 +54,11 @@ Write a brand health report from the evidence supplied. Rules:
 - Write for a brand's onboarding manager: plain English, specific, actionable. Use ₹ for rupees.
 - Severity: critical = blocks sales or breaks the law (e.g. price above MRP); high = clearly costs sales; medium = noticeable gap; low = polish.`;
 
-function client(config: AuditEngineConfig) {
+export function client(config: AuditEngineConfig) {
   return new Anthropic({ apiKey: config.apiKey, timeout: 240_000, maxRetries: 1 });
 }
 
-function describeApiError(err: unknown): string {
+export function describeApiError(err: unknown): string {
   if (err instanceof Anthropic.AuthenticationError) return "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.";
   if (err instanceof Anthropic.PermissionDeniedError) return "The Anthropic API key is not allowed to use this model.";
   if (err instanceof Anthropic.RateLimitError) return "The AI service is busy or the account's limit was reached. Try again in a few minutes.";
@@ -128,7 +128,7 @@ async function extract(config: AuditEngineConfig, evidence: SiteEvidence): Promi
 export type AnalysisInput = {
   brand: { name: string; category: string; country: string };
   websiteUrl: string;
-  auditType: AuditType;
+  auditType: WebsiteAuditType;
   evidence: SiteEvidence;
   catalogue: CatalogueProduct[];
   pricing: PricingAnalysis;

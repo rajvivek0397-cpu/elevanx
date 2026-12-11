@@ -44,18 +44,26 @@ export function OverallScore({ score }: { score: number | null }) {
 }
 
 /** Horizontal meter per area: one bar, value label in text ink, status icon + word. */
-export function AreaScores({ report }: { report: AuditReport }) {
+export function AreaScores<K extends string>({
+  areas,
+  keys = AUDIT_AREA_KEYS as unknown as readonly K[],
+  labels = AUDIT_AREA_LABELS as unknown as Record<K, string>,
+}: {
+  areas: Record<K, AuditArea>;
+  keys?: readonly K[];
+  labels?: Record<K, string>;
+}) {
   return (
     <ul className="space-y-4">
-      {AUDIT_AREA_KEYS.map((key) => {
-        const area = report.areas[key];
+      {keys.map((key) => {
+        const area = areas[key];
         const score = area.assessed ? area.score : null;
         const band = BAND[scoreBand(score)];
         return (
           <li key={key}>
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
               <a href={`#area-${key}`} className="font-semibold text-navy-900 hover:text-brand-600">
-                {AUDIT_AREA_LABELS[key]}
+                {labels[key]}
               </a>
               <span className="flex items-center gap-2 tabular-nums">
                 <span className={cn("inline-flex items-center gap-1 text-xs font-medium", band.text)}>
@@ -68,7 +76,7 @@ export function AreaScores({ report }: { report: AuditReport }) {
             <div
               className="h-2 overflow-hidden rounded-full bg-slate-100"
               role="meter"
-              aria-label={`${AUDIT_AREA_LABELS[key]} score`}
+              aria-label={`${labels[key]} score`}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={score ?? undefined}
@@ -83,7 +91,7 @@ export function AreaScores({ report }: { report: AuditReport }) {
   );
 }
 
-function FindingItem({ finding }: { finding: AuditFinding }) {
+export function FindingItem({ finding }: { finding: AuditFinding }) {
   return (
     <li className="break-inside-avoid py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
@@ -153,18 +161,26 @@ export function SalesLeakage({ report }: { report: AuditReport }) {
 
 const LEVEL_TONE: Record<"high" | "medium" | "low", BadgeTone> = { high: "orange", medium: "blue", low: "neutral" };
 
-export function TopActions({ report }: { report: AuditReport }) {
-  if (!report.top_actions.length) return <p className="text-sm text-muted">No actions were suggested.</p>;
+type Action<K extends string> = { title: string; detail: string; area: K; impact: "high" | "medium" | "low"; effort: "high" | "medium" | "low" };
+
+export function TopActions<K extends string>({
+  actions,
+  labels = AUDIT_AREA_LABELS as unknown as Record<K, string>,
+}: {
+  actions: Action<K>[];
+  labels?: Record<K, string>;
+}) {
+  if (!actions.length) return <p className="text-sm text-muted">No actions were suggested.</p>;
   return (
     <ol className="space-y-4">
-      {report.top_actions.map((a, i) => (
+      {actions.map((a, i) => (
         <li key={i} className="flex gap-3">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-xs font-bold text-brand-400">{i + 1}</span>
           <div className="min-w-0">
             <p className="font-semibold text-navy-900">{a.title}</p>
             <p className="mt-0.5 text-sm text-navy-800">{a.detail}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              <Badge tone="navy">{AUDIT_AREA_LABELS[a.area]}</Badge>
+              <Badge tone="navy">{labels[a.area]}</Badge>
               <Badge tone={LEVEL_TONE[a.impact]}>Impact: {a.impact}</Badge>
               <Badge tone="neutral">Effort: {a.effort}</Badge>
             </div>

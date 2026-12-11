@@ -80,6 +80,8 @@ How a run works (`src/lib/audit-engine/`):
 
 The run starts from a Server Action and continues after the response with Next.js `after()`, within the page's 5-minute `maxDuration`. A run that has not finished after 7 minutes shows as stopped and can be retried. A typical audit costs roughly US$0.20–0.40 in API usage.
 
+**Launch readiness audit** (`audit-engine/launch.ts`) is the third type, for brands with no website and no listings. The admin answers a short checklist (GST, trademark, licences, barcodes, photos, packaging labels, fulfilment, target marketplaces). The engine adds the brand's latest Product Intelligence analysis (or its catalogue) and, where SKU costs exist, profit per marketplace from the Pricing Intelligence fee settings, all in plain code (`domain/launch-readiness.ts`). Claude Opus 5.5 then scores five readiness areas and writes the blockers, where to launch first, and a phased launch plan.
+
 **Setup:** create an API key in the [Anthropic Console](https://console.anthropic.com) (the minimum credit purchase is US$5), then set `ANTHROPIC_API_KEY` in `.env.local` locally, or in your host's environment variables (on Vercel: Project → Settings → Environment Variables), and redeploy. Apply the new migration (`supabase/migrations/20261211000000_brand_health_audit_results.sql`) the same way as the first one.
 
 ## Scripts

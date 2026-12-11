@@ -156,13 +156,14 @@ export type Database = {
           id: string;
           organization_id: string;
           brand_id: string;
-          website_url: string;
+          website_url: string | null;
           status: Database["public"]["Enums"]["audit_job_status"];
           requested_by: string | null;
           error_message: string | null;
           started_at: string | null;
           completed_at: string | null;
-          audit_type: "basic" | "advanced";
+          audit_type: "basic" | "advanced" | "launch";
+          launch_inputs: Json | null;
           overall_score: number | null;
           report: Json | null;
           model: string | null;
@@ -171,10 +172,11 @@ export type Database = {
         Insert: {
           organization_id: string;
           brand_id: string;
-          website_url: string;
+          website_url?: string | null;
           requested_by: string;
           status?: "queued";
-          audit_type?: "basic" | "advanced";
+          audit_type?: "basic" | "advanced" | "launch";
+          launch_inputs?: Json | null;
         };
         Update: {
           status?: Database["public"]["Enums"]["audit_job_status"];

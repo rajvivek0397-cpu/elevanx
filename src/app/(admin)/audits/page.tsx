@@ -29,7 +29,7 @@ export const maxDuration = 300;
 const STEPS = [
   { icon: Building2, title: "Pick a brand", text: "Choose a client brand. Its website is filled in from the brand profile." },
   { icon: Globe, title: "Confirm the website", text: "Adjust the URL for this audit if the storefront lives elsewhere." },
-  { icon: ListChecks, title: "Choose basic or advanced", text: "Basic reads the website. Advanced also checks prices against the brand's catalogue." },
+  { icon: ListChecks, title: "Choose the audit", text: "Basic reads the website, Advanced adds catalogue price checks, Launch readiness is for brands not online yet." },
   { icon: Sparkles, title: "Read the report", text: "Scores for five areas, the top fixes and a PDF you can share, in one to three minutes." },
 ];
 
@@ -123,8 +123,8 @@ export default async function AuditsPage({ searchParams }: { searchParams: Promi
                         </Link>
                       </td>
                       <td className="px-6 py-4 text-navy-800">
-                        {hostnameOf(job.website_url)}
-                        <Badge tone="neutral" className="ml-2">
+                        {job.website_url ? hostnameOf(job.website_url) : <span className="text-muted">No website</span>}
+                        <Badge tone={job.audit_type === "launch" ? "orange" : "neutral"} className="ml-2">
                           {AUDIT_TYPE_LABELS[job.audit_type]}
                         </Badge>
                       </td>

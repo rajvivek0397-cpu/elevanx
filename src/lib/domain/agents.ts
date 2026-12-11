@@ -37,6 +37,7 @@ export const AGENTS: AgentDefinition[] = [
       "Website and UX, product content, image quality, pricing and marketplace readiness scores",
       "Price checks against the catalogue (advanced audit)",
       "Downloadable report with the top fixes",
+      "Launch readiness audit and launch plan for brands not online yet",
     ],
     status: "beta",
     needs: ["Brand profile", "Website URL", "Product catalogue (advanced audit)"],
