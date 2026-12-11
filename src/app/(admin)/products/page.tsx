@@ -52,6 +52,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader
+        eyebrow="Catalogue"
         title="Product catalogue"
         description="SKUs across all brands, with MRP and selling price in rupees."
         actions={
@@ -114,16 +115,16 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             }
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
+              <thead className="border-b border-line bg-canvas/60 text-xs uppercase tracking-wider text-muted">
                 <tr>
-                  <th scope="col" className="px-5 py-3 font-medium">SKU</th>
-                  <th scope="col" className="px-5 py-3 font-medium">Product</th>
-                  <th scope="col" className="px-5 py-3 font-medium">Brand</th>
-                  <th scope="col" className="px-5 py-3 font-medium">Category</th>
-                  <th scope="col" className="px-5 py-3 text-right font-medium">MRP</th>
-                  <th scope="col" className="px-5 py-3 text-right font-medium">Selling price</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">SKU</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Product</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Brand</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Category</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">MRP</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">Selling price</th>
                   {ws.canWrite ? <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th> : null}
                 </tr>
               </thead>
@@ -132,18 +133,18 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                   const off = discountPercent(p.mrp, p.selling_price);
                   return (
                     <tr key={p.id} className="hover:bg-canvas/60">
-                      <td className="px-5 py-3 font-mono text-xs font-medium text-navy-900">{p.sku}</td>
+                      <td className="whitespace-nowrap px-5 py-4 font-mono text-xs font-medium text-navy-900">{p.sku}</td>
                       <td className="max-w-[260px] truncate px-5 py-3 text-navy-800" title={p.name}>
                         {p.name}
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-4">
                         <Link href={`/brands/${p.brand_id}`} className="text-navy-800 hover:text-brand-600">
                           {p.brands?.name}
                         </Link>
                       </td>
-                      <td className="px-5 py-3 text-navy-800">{p.category ?? <span className="text-muted">—</span>}</td>
-                      <td className="px-5 py-3 text-right tabular-nums text-muted">{formatINR(p.mrp)}</td>
-                      <td className="px-5 py-3 text-right tabular-nums">
+                      <td className="px-5 py-4 text-navy-800">{p.category ?? <span className="text-muted">—</span>}</td>
+                      <td className="px-5 py-4 text-right tabular-nums text-muted">{formatINR(p.mrp)}</td>
+                      <td className="px-5 py-4 text-right tabular-nums">
                         <span className="font-medium text-navy-900">{formatINR(p.selling_price)}</span>
                         {off > 0 ? (
                           <Badge tone="green" className="ml-2">
@@ -152,7 +153,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                         ) : null}
                       </td>
                       {ws.canWrite ? (
-                        <td className="px-5 py-3">
+                        <td className="px-5 py-4">
                           <div className="flex items-center justify-end gap-1">
                             <Link href={`/products/${p.id}/edit`} className="rounded-md p-1.5 text-muted hover:bg-canvas hover:text-navy-900" aria-label={`Edit ${p.sku}`}>
                               <Pencil className="size-4" />

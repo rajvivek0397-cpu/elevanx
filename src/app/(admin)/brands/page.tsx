@@ -33,6 +33,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader
+        eyebrow="Clients"
         title="Brands"
         description="Every client brand in this workspace, with its onboarding status."
         actions={
@@ -75,22 +76,22 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
         ) : (
           <>
             {/* Desktop table */}
-            <div className="hidden overflow-x-auto md:block">
+            <div className="relative hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
+                <thead className="border-b border-line bg-canvas/60 text-xs uppercase tracking-wider text-muted">
                   <tr>
-                    <th scope="col" className="px-5 py-3 font-medium">Brand</th>
-                    <th scope="col" className="px-5 py-3 font-medium">Category</th>
-                    <th scope="col" className="px-5 py-3 font-medium">Country</th>
-                    <th scope="col" className="px-5 py-3 font-medium">Contact</th>
-                    <th scope="col" className="px-5 py-3 font-medium">Status</th>
-                    <th scope="col" className="px-5 py-3 font-medium">Added</th>
+                    <th scope="col" className="px-5 py-3 font-semibold">Brand</th>
+                    <th scope="col" className="px-5 py-3 font-semibold">Category</th>
+                    <th scope="col" className="px-5 py-3 font-semibold">Country</th>
+                    <th scope="col" className="px-5 py-3 font-semibold">Contact</th>
+                    <th scope="col" className="px-5 py-3 font-semibold">Status</th>
+                    <th scope="col" className="px-5 py-3 font-semibold">Added</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {brands.map((b) => (
                     <tr key={b.id} className="hover:bg-canvas/60">
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-4">
                         <Link href={`/brands/${b.id}`} className="font-medium text-navy-900 hover:text-brand-600">
                           {b.name}
                         </Link>
@@ -101,16 +102,16 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
                           </a>
                         ) : null}
                       </td>
-                      <td className="px-5 py-3 text-navy-800">{b.category}</td>
-                      <td className="px-5 py-3 text-navy-800">{countryName(b.country)}</td>
-                      <td className="px-5 py-3 text-navy-800">
+                      <td className="px-5 py-4 text-navy-800">{b.category}</td>
+                      <td className="px-5 py-4 text-navy-800">{countryName(b.country)}</td>
+                      <td className="px-5 py-4 text-navy-800">
                         {b.contact_name ?? <span className="text-muted">—</span>}
                         {b.contact_email ? <span className="block text-xs text-muted">{b.contact_email}</span> : null}
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-4">
                         <OnboardingBadge status={b.onboarding_status} />
                       </td>
-                      <td className="px-5 py-3 text-muted">{formatDate(b.created_at)}</td>
+                      <td className="px-5 py-4 text-muted">{formatDate(b.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>

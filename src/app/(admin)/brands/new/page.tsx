@@ -12,7 +12,7 @@ export default async function NewBrandPage() {
   if (!ws.canWrite) redirect("/brands");
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader title="Add brand" description="Register a new client brand to start onboarding." />
+      <PageHeader eyebrow="Brands" title="Add brand" description="Register a new client brand to start onboarding." />
       <BrandForm action={createBrandAction} cancelHref="/brands" />
     </div>
   );

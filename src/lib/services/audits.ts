@@ -62,3 +62,17 @@ export async function cancelAuditJob(supabase: ServerSupabase, ws: Workspace, id
   if (!data) throw new ServiceError("Only queued audits can be cancelled.");
   return { id: data.id, brandName: data.brands?.name ?? "brand" };
 }
+
+/** Exact job counts per status for the workspace (not limited like the list). */
+export async function countAuditJobsByStatus(supabase: ServerSupabase, ws: Workspace) {
+  const statuses = ["queued", "running", "completed"] as const;
+  const count = async (status?: (typeof statuses)[number]) => {
+    let query = supabase.from("audit_jobs").select("id", { count: "exact", head: true }).eq("organization_id", ws.organization.id);
+    if (status) query = query.eq("status", status);
+    const { count: n, error } = await query;
+    if (error) throw toServiceError(error, "count audit jobs");
+    return n ?? 0;
+  };
+  const [total, queued, running, completed] = await Promise.all([count(), ...statuses.map((s) => count(s))]);
+  return { total, queued, running, completed };
+}

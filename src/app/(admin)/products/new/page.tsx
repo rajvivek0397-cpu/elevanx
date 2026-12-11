@@ -23,7 +23,7 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Add product" />
+      <PageHeader eyebrow="Catalogue" title="Add product" />
       {brands.length ? (
         <ProductForm action={createProductAction} brands={brands} categories={categories} defaultBrandId={typeof sp.brand === "string" ? sp.brand : undefined} />
       ) : (

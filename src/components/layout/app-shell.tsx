@@ -9,11 +9,16 @@ import { signOut } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
 
 const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/brands", label: "Brands", icon: Building2 },
-  { href: "/products", label: "Product catalogue", icon: Package },
-  { href: "/audits", label: "Brand audits", icon: ScanSearch },
-  { href: "/agents", label: "AI agents", icon: Bot },
+  { section: "Overview", items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  {
+    section: "Grow",
+    items: [
+      { href: "/brands", label: "Brands", icon: Building2 },
+      { href: "/products", label: "Product catalogue", icon: Package },
+      { href: "/audits", label: "Brand audits", icon: ScanSearch },
+    ],
+  },
+  { section: "Intelligence", items: [{ href: "/agents", label: "AI agents", icon: Bot }] },
 ];
 
 type ShellProps = {
@@ -26,42 +31,61 @@ type ShellProps = {
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav className="space-y-1" aria-label="Main">
-      {NAV.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              active ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white",
-            )}
-          >
-            <Icon className={cn("size-4", active ? "text-brand-400" : "")} aria-hidden />
-            {label}
-          </Link>
-        );
-      })}
+    <nav className="space-y-6" aria-label="Main">
+      {NAV.map(({ section, items }) => (
+        <div key={section}>
+          <p className="eyebrow px-3 pb-2 text-[0.65rem] text-slate-500">{section}</p>
+          <div className="space-y-1">
+            {items.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all",
+                    active ? "bg-white text-navy-900 shadow-lg shadow-black/20" : "text-slate-300 hover:bg-white/[0.06] hover:text-white",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex size-7 items-center justify-center rounded-lg transition-colors",
+                      active ? "bg-gradient-to-br from-brand-400 to-brand-600 text-white" : "bg-white/[0.06] text-slate-300 group-hover:text-brand-300",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </nav>
   );
 }
 
 function SidebarFooter({ organizationName, email, role }: Omit<ShellProps, "children">) {
   return (
-    <div className="space-y-3 border-t border-white/10 pt-4">
-      <div className="px-3">
-        <p className="truncate text-sm font-medium text-white">{organizationName}</p>
-        <p className="truncate text-xs text-slate-400">
-          {email ?? "Signed in"} · <span className="capitalize">{role}</span>
-        </p>
+    <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+      <div className="flex items-center gap-3 px-1">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-bold text-white" aria-hidden>
+          {organizationName.trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-white">{organizationName}</p>
+          <p className="truncate text-xs text-slate-400">
+            {email ?? "Signed in"} · <span className="capitalize">{role}</span>
+          </p>
+        </div>
       </div>
       <form action={signOut}>
         <button
           type="submit"
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white"
+          className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white"
         >
           <LogOut className="size-4" aria-hidden />
           Sign out
@@ -75,10 +99,10 @@ export function AppShell({ children, ...user }: ShellProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="min-h-screen lg:pl-64">
+    <div className="min-h-screen lg:pl-72">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-navy-950 px-3 py-5 lg:flex">
-        <div className="px-3 pb-6">
+      <aside className="surface-sidebar fixed inset-y-0 left-0 hidden w-72 flex-col px-4 py-6 lg:flex">
+        <div className="px-3 pb-8">
           <Logo inverted />
         </div>
         <div className="flex-1 overflow-y-auto">
@@ -104,8 +128,8 @@ export function AppShell({ children, ...user }: ShellProps) {
       {/* Mobile drawer */}
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" className="absolute inset-0 bg-navy-950/40" aria-label="Close menu" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-navy-950 px-3 py-5">
+          <button type="button" className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm" aria-label="Close menu" onClick={() => setOpen(false)} />
+          <div className="surface-sidebar absolute inset-y-0 left-0 flex w-72 flex-col px-4 py-6">
             <div className="flex items-center justify-between px-3 pb-6">
               <Logo inverted />
               <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-slate-300 hover:text-white" aria-label="Close menu">
@@ -120,7 +144,7 @@ export function AppShell({ children, ...user }: ShellProps) {
         </div>
       ) : null}
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
     </div>
   );
 }
