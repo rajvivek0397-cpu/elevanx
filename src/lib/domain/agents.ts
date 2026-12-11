@@ -1,6 +1,6 @@
 // Product roadmap for ElevanX AI agents. Brand Health Audit, Product
-// Intelligence, Content & Listing, Pricing & Market Intelligence and Inventory &
-// Warehouse run in beta; the rest are not operational yet.
+// Intelligence, Content & Listing, Pricing & Market Intelligence, Inventory &
+// Warehouse and Ads & Performance run in beta; the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -119,6 +119,22 @@ export const AGENTS: AgentDefinition[] = [
     ],
     status: "beta",
     needs: ["Stock reports (Excel or CSV)", "Sales history (Excel or CSV)", "Claude API key for the report"],
+  },
+  {
+    slug: "ads-performance",
+    href: "/ads",
+    usesClaude: true,
+    name: "Ads & Performance",
+    summary: "Reads Amazon Sponsored Products and Flipkart Ads reports to show ACoS, ROAS and TACoS per campaign and SKU, finds wasted spend and search terms to negate or scale, and writes ad recommendations.",
+    plannedCapabilities: [
+      "Amazon and Flipkart campaign, advertised product and search term reports from Excel or CSV (no live ad account connection yet)",
+      "Spend, ad sales, ACoS, ROAS, CTR, CPC and conversion per marketplace, campaign and SKU",
+      "TACoS from a total sales file (Amazon Business Report or Flipkart sales report)",
+      "Wasted spend, search terms to add as negatives, bids to lower, and winners to scale or add as exact keywords",
+      "AI recommendations and budget plan",
+    ],
+    status: "beta",
+    needs: ["Ad reports (Excel or CSV)", "Total sales per SKU for TACoS", "Claude API key for the recommendations"],
   },
   {
     slug: "marketplace-performance",

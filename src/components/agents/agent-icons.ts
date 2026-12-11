@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, Brain, Image as ImageIcon, IndianRupee, PenLine, ScanSearch, Telescope } from "lucide-react";
+import { BarChart3, Boxes, Brain, Image as ImageIcon, IndianRupee, Megaphone, PenLine, ScanSearch, Telescope } from "lucide-react";
 
 export const AGENT_ICONS: Record<string, typeof Brain> = {
   "brand-health-audit": ScanSearch,
@@ -8,6 +8,7 @@ export const AGENT_ICONS: Record<string, typeof Brain> = {
   "market-research": Telescope,
   "pricing-intelligence": IndianRupee,
   "inventory-management": Boxes,
+  "ads-performance": Megaphone,
   "marketplace-performance": BarChart3,
 };
 
