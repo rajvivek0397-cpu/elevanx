@@ -2,7 +2,7 @@
 --
 -- Use this only if your SQL tool says "Only singular query allowed" or
 -- "Expected: an SQL statement" and the 4-step file didn't work for you.
--- It is the same as supabase/migrations/20261211400000_inventory.sql,
+-- It is the same as supabase/migrations/20261211500000_inventory.sql,
 -- split into 36 single commands. Needs the earlier updates first (it only uses the brands table).
 --
 -- For each step below, in order:

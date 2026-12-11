@@ -2,7 +2,7 @@
 --
 -- For SQL tools that run one command at a time and reject CREATE POLICY
 -- (errors like "Expected: an object type after CREATE").
--- It applies supabase/migrations/20261211400000_inventory.sql,
+-- It applies supabase/migrations/20261211500000_inventory.sql,
 -- unchanged, through a temporary helper that step 4 deletes.
 -- Needs the earlier updates first (it only uses the brands table).
 --
