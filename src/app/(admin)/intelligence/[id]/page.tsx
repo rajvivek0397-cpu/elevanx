@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Lightbulb, ListOrdered, Sparkles, Upload } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Lightbulb, ListOrdered, PenLine, Sparkles, Upload } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -86,11 +86,16 @@ export default async function IntelligenceRunPage({ params }: { params: Promise<
         }
         description={`${run.file_name} · analysed ${formatDateTime(run.created_at)}${summary.skippedRows ? ` · ${summary.skippedRows} empty rows skipped` : ""}`}
         actions={
-          ws.canWrite ? (
-            <ButtonLink href={`/intelligence/new?brand=${run.brand_id}`} variant="secondary">
-              <Upload className="size-4" aria-hidden /> Analyse a new sheet
+          <>
+            {ws.canWrite ? (
+              <ButtonLink href={`/intelligence/new?brand=${run.brand_id}`} variant="secondary">
+                <Upload className="size-4" aria-hidden /> Analyse a new sheet
+              </ButtonLink>
+            ) : null}
+            <ButtonLink href={`/listings/${run.id}`}>
+              <PenLine className="size-4" aria-hidden /> Write listings
             </ButtonLink>
-          ) : null
+          </>
         }
       >
         <HeroStats

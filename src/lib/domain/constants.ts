@@ -80,3 +80,6 @@ export const MAX_INTELLIGENCE_ROWS = 500;
 export const MAX_INTELLIGENCE_FILE_BYTES = 5 * 1024 * 1024;
 /** SKUs sent to Claude per request in the categorisation step. */
 export const INTELLIGENCE_AI_BATCH_SIZE = 20;
+
+// Listing & Content: SKUs written per Claude request. Each listing is long, so keep batches small.
+export const LISTING_AI_BATCH_SIZE = 5;
