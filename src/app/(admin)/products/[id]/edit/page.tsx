@@ -22,7 +22,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={`Edit ${product.sku}`} />
+      <PageHeader eyebrow="Catalogue" title={`Edit ${product.sku}`} />
       <ProductForm action={updateProductAction.bind(null, product.id)} brands={brands} categories={categories} product={product} />
     </div>
   );

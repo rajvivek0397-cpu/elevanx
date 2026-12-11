@@ -5,6 +5,8 @@ import type { Database } from "@/types/database";
 const PUBLIC_PATHS = ["/login", "/signup", "/auth"];
 
 function isPublic(pathname: string) {
+  // "/" is the public marketing homepage.
+  if (pathname === "/") return true;
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 

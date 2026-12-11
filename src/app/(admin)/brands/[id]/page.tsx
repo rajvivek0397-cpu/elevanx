@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, Mail, Package, Pencil, Phone, ScanSearch, User } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { BrandStatusSelect } from "@/components/brands/status-select";
@@ -33,27 +34,28 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
         <ArrowLeft className="size-4" aria-hidden /> Brands
       </Link>
 
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{brand.name}</h1>
+      <PageHeader
+        eyebrow="Brand profile"
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {brand.name}
             <OnboardingBadge status={brand.onboarding_status} />
-          </div>
-          <p className="mt-1 text-sm text-muted">
-            {brand.category} · {countryName(brand.country)} · Added {formatDate(brand.created_at)}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink href={`/products?brand=${brand.id}`} variant="secondary">
-            <Package className="size-4" aria-hidden /> Products
-          </ButtonLink>
-          {ws.canWrite ? (
-            <ButtonLink href={`/brands/${brand.id}/edit`} variant="secondary">
-              <Pencil className="size-4" aria-hidden /> Edit
+          </span>
+        }
+        description={`${brand.category} · ${countryName(brand.country)} · Added ${formatDate(brand.created_at)}`}
+        actions={
+          <>
+            <ButtonLink href={`/products?brand=${brand.id}`} variant="secondary">
+              <Package className="size-4" aria-hidden /> Products
             </ButtonLink>
-          ) : null}
-        </div>
-      </div>
+            {ws.canWrite ? (
+              <ButtonLink href={`/brands/${brand.id}/edit`} variant="secondary">
+                <Pencil className="size-4" aria-hidden /> Edit
+              </ButtonLink>
+            ) : null}
+          </>
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

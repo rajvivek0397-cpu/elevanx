@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
+      <h2 className="font-display text-3xl font-extrabold tracking-tight">Sign in</h2>
       <p className="mb-6 mt-1 text-sm text-muted">Welcome back. Sign in to the ElevanX admin portal.</p>
       <CredentialsForm mode="login" action={signIn} next={next} notice={notice} />
     </>

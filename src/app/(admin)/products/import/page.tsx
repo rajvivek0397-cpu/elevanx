@@ -25,6 +25,7 @@ export default async function ImportProductsPage({ searchParams }: { searchParam
         <ArrowLeft className="size-4" aria-hidden /> Product catalogue
       </Link>
       <PageHeader
+        eyebrow="Catalogue"
         title="Upload product CSV"
         description="Every row is checked before import. Duplicate SKUs, in the file or already in the brand's catalogue, are skipped."
       />

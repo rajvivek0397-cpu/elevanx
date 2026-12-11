@@ -25,6 +25,7 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
+        eyebrow="Workspace overview"
         title="Dashboard"
         description={`Overview of ${ws.organization.name}. All figures come from your workspace data.`}
         actions={

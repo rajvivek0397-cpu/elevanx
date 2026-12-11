@@ -1,25 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, Boxes, Brain, Construction, Image as ImageIcon, IndianRupee, PenLine, ScanSearch, Telescope } from "lucide-react";
+import { Brain, Construction } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
-import { PageHeader } from "@/components/ui/page-header";
+import { HeroStats, PageHeader } from "@/components/ui/page-header";
 import { AgentStatusBadge } from "@/components/status-badges";
 import { AGENTS } from "@/lib/domain/agents";
+import { AGENT_ICONS } from "@/components/agents/agent-icons";
 import { requireWorkspace } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "AI agents" };
 
-const ICONS: Record<string, typeof Brain> = {
-  "brand-health-audit": ScanSearch,
-  "product-intelligence": Brain,
-  "content-listing": PenLine,
-  "creative-intelligence": ImageIcon,
-  "market-research": Telescope,
-  "pricing-intelligence": IndianRupee,
-  "inventory-management": Boxes,
-  "marketplace-performance": BarChart3,
-};
 
 export default async function AgentsPage() {
   await requireWorkspace();
@@ -28,9 +19,19 @@ export default async function AgentsPage() {
   return (
     <>
       <PageHeader
+        eyebrow="Roadmap"
         title="AI agents workspace"
         description="The agents ElevanX is building to run brand operations. This page shows the roadmap, not working tools."
-      />
+      >
+        <HeroStats
+          items={[
+            { label: "Agents on the roadmap", value: AGENTS.length },
+            { label: "In development", value: inDevelopment },
+            { label: "Planned", value: AGENTS.filter((a) => a.status === "planned").length },
+            { label: "Live", value: AGENTS.filter((a) => a.status === "live").length },
+          ]}
+        />
+      </PageHeader>
 
       <Alert tone="info" className="mb-6">
         <strong className="font-semibold">No agents are operational yet.</strong> {inDevelopment} is in development and {AGENTS.length - inDevelopment} are planned. They
@@ -39,7 +40,7 @@ export default async function AgentsPage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {AGENTS.map((agent) => {
-          const Icon = ICONS[agent.slug] ?? Brain;
+          const Icon = AGENT_ICONS[agent.slug] ?? Brain;
           return (
             <Card key={agent.slug} className="flex flex-col p-5">
               <div className="flex items-start justify-between gap-3">

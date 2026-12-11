@@ -20,7 +20,7 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader title={`Edit ${brand.name}`} />
+      <PageHeader eyebrow="Brands" title={`Edit ${brand.name}`} />
       <BrandForm action={updateBrandAction.bind(null, brand.id)} brand={brand} cancelHref={`/brands/${brand.id}`} />
     </div>
   );

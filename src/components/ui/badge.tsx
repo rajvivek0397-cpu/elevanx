@@ -13,9 +13,20 @@ const tones: Record<BadgeTone, string> = {
   navy: "bg-navy-900 text-white ring-navy-900",
 };
 
+const dots: Record<BadgeTone, string> = {
+  neutral: "bg-slate-400",
+  orange: "bg-brand-500",
+  green: "bg-emerald-500",
+  blue: "bg-sky-500",
+  amber: "bg-amber-500",
+  red: "bg-red-500",
+  navy: "bg-brand-400",
+};
+
 export function Badge({ tone = "neutral", children, className }: { tone?: BadgeTone; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", tones[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset", tones[tone], className)}>
+      <span className={cn("size-1.5 rounded-full", dots[tone])} aria-hidden />
       {children}
     </span>
   );
