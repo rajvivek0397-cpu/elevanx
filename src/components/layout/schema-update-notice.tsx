@@ -27,8 +27,9 @@ export function SchemaUpdateNotice({ missingMigrations }: { missingMigrations: s
             </ul>
           </li>
           <li>
-            If Supabase says <em>Only singular query allowed</em>, paste the single file{" "}
-            <code className="rounded bg-canvas px-1">supabase/sql-editor/2026-12-11-update.sql</code> instead. It applies both updates in one go and is safe to run twice.
+            If it says <em>Only singular query allowed</em> or <em>Expected: an SQL statement</em>, your SQL box runs one command at a time. Use the files in{" "}
+            <code className="rounded bg-canvas px-1">supabase/sql-editor/</code> ending in <code className="rounded bg-canvas px-1">-step-by-step.sql</code> instead,
+            running each numbered step on its own.
           </li>
           <li>Reload this page.</li>
         </ol>
