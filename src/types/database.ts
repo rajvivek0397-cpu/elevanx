@@ -1115,6 +1115,166 @@ export type Database = {
           },
         ];
       };
+      market_research_profiles: {
+        Row: {
+          brand_id: string;
+          organization_id: string;
+          focus: string | null;
+          target_marketplaces: string[];
+          price_min: number | string | null;
+          price_max: number | string | null;
+          known_competitors: string | null;
+          notes: string | null;
+          web_research: boolean;
+          updated_by: string | null;
+        } & Timestamps;
+        Insert: {
+          brand_id: string;
+          organization_id: string;
+          focus?: string | null;
+          target_marketplaces: string[];
+          price_min?: number | null;
+          price_max?: number | null;
+          known_competitors?: string | null;
+          notes?: string | null;
+          web_research?: boolean;
+          updated_by: string;
+        };
+        Update: {
+          focus?: string | null;
+          target_marketplaces?: string[];
+          price_min?: number | null;
+          price_max?: number | null;
+          known_competitors?: string | null;
+          notes?: string | null;
+          web_research?: boolean;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      market_research_uploads: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          kind: "competitors" | "keywords";
+          marketplace: string;
+          file_name: string;
+          row_count: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          brand_id: string;
+          kind: "competitors" | "keywords";
+          marketplace: string;
+          file_name: string;
+          row_count: number;
+          created_by: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      market_competitor_listings: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: string;
+          competitor: string | null;
+          title: string | null;
+          product_id: string | null;
+          price: number | string | null;
+          mrp: number | string | null;
+          rating: number | string | null;
+          reviews: number | null;
+          sales_rank: number | null;
+          monthly_units: number | null;
+          monthly_revenue: number | string | null;
+          url: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: string;
+          competitor: string | null;
+          title: string | null;
+          product_id: string | null;
+          price: number | null;
+          mrp: number | null;
+          rating: number | null;
+          reviews: number | null;
+          sales_rank: number | null;
+          monthly_units: number | null;
+          monthly_revenue: number | null;
+          url: string | null;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      market_keywords: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: string;
+          keyword: string;
+          search_volume: number | null;
+          search_rank: number | null;
+          impressions: number | null;
+          clicks: number | null;
+          purchases: number | null;
+          competing_products: number | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: string;
+          keyword: string;
+          search_volume: number | null;
+          search_rank: number | null;
+          impressions: number | null;
+          clicks: number | null;
+          purchases: number | null;
+          competing_products: number | null;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      market_research_reports: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          sources: Json;
+          web_research: boolean;
+          inputs_hash: string;
+          ai_model: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          sources: Json;
+          web_research: boolean;
+          inputs_hash: string;
+          ai_model?: string | null;
+          created_by: string;
+        };
+        Update: { report?: Json; sources?: Json; web_research?: boolean; inputs_hash?: string; ai_model?: string | null; created_by?: string | null; updated_at?: string };
+        Relationships: [];
+      };
       activity_log: {
         Row: {
           id: number;

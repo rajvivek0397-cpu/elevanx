@@ -1,6 +1,7 @@
 // Product roadmap for ElevanX AI agents. Brand Health Audit, Product
 // Intelligence, Content & Listing, Pricing & Market Intelligence, Inventory &
-// Warehouse, Ads & Performance and Marketplace Performance run in beta; the rest are not operational yet.
+// Warehouse, Ads & Performance, Marketplace Performance and Market Research run in
+// beta; the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -81,11 +82,20 @@ export const AGENTS: AgentDefinition[] = [
   },
   {
     slug: "market-research",
+    href: "/research",
+    usesClaude: true,
     name: "Market Research",
-    summary: "Summarises category demand and competing listings for a brand's target marketplaces.",
-    plannedCapabilities: ["Category landscape summary", "Competitor shortlist", "Opportunity notes"],
-    status: "planned",
-    needs: ["Brand category", "Target marketplaces"],
+    summary: "Summarises category demand and competing listings for a brand's target marketplaces (Amazon.in, Flipkart, Myntra, Nykaa, Meesho, quick commerce and more), with a competitor shortlist and opportunity notes.",
+    plannedCapabilities: [
+      "Research brief per brand: product focus, target marketplaces, price range, known competitors",
+      "Category landscape summary: price bands, discounts, ratings, reviews and how concentrated each marketplace is",
+      "Competitor shortlist from uploaded listing exports (Helium 10, Jungle Scout or a filled-in template) and the Pricing agent's competitor prices",
+      "Search demand from Brand Analytics, Helium 10 or ad search term reports",
+      "Opportunity notes, each marked as from your data, a cited web source, or an AI estimate",
+      "Optional live web research by Claude, with every source linked",
+    ],
+    status: "beta",
+    needs: ["Brand category", "Target marketplaces", "Competitor or search term files (optional)", "Claude API key"],
   },
   {
     slug: "pricing-intelligence",

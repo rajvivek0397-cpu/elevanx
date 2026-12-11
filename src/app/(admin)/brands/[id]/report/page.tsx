@@ -39,6 +39,7 @@ export default async function ClientReportPage({ params }: { params: Promise<{ i
     pricing: data.catalogue ? `/pricing/${data.catalogue.runId}` : "/pricing",
     inventory: `/inventory/${id}`,
     ads: `/ads/${id}`,
+    research: `/research/${id}`,
   };
 
   return (

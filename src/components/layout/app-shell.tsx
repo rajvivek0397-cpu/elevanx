@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Bot, Boxes, Building2, FileSearch, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Package, PenLine, ScanSearch, TrendingUp, X } from "lucide-react";
+import { Bot, Boxes, Building2, FileSearch, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Package, PenLine, ScanSearch, Telescope, TrendingUp, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { signOut } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
@@ -23,6 +23,7 @@ const NAV = [
     section: "Intelligence",
     items: [
       { href: "/intelligence", label: "Product intelligence", icon: FileSearch },
+      { href: "/research", label: "Market research", icon: Telescope },
       { href: "/listings", label: "Listings & content", icon: PenLine },
       { href: "/pricing", label: "Pricing & market", icon: IndianRupee },
       { href: "/inventory", label: "Inventory & warehouse", icon: Boxes },

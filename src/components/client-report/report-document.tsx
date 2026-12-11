@@ -54,6 +54,12 @@ const HEALTH_LABEL: Record<string, string> = {
   wasting: "Wasting spend",
   unclear: "Not enough data",
 };
+/** Where a research point comes from, as a short note after it. */
+const BASIS_NOTE: Record<"data" | "web" | "estimate", (ids: number[]) => string> = {
+  data: () => " (from the brand's data)",
+  web: (ids) => ` (sources ${ids.map((i) => `[${i}]`).join(" ")})`,
+  estimate: () => " (AI estimate)",
+};
 const STANCE_LABEL: Record<string, string> = { premium: "Premium", mid_market: "Mid-market", value: "Value", mixed: "Mixed", unclear: "Unclear" };
 
 function Section({ n, id, title, subtitle, children }: { n: number; id: ReportSection; title: string; subtitle?: ReactNode; children: ReactNode }) {
@@ -500,6 +506,59 @@ export function ClientReportDocument({ data }: { data: ClientReportData }) {
               <StaleNote stale={data.ads.report.stale} />
             </>
           ) : null}
+        </Section>
+      ) : null}
+
+      {data.research ? (
+        <Section
+          n={number("research")}
+          id="research"
+          title="Market research"
+          subtitle={`${formatDate(data.research.updatedAt)} · ${data.research.webResearch ? `with web research (${data.research.sources.length} sources)` : "from the brand's data"}`}
+        >
+          <Headline
+            text={data.research.report.headline}
+            badge={
+              <span className="flex flex-wrap gap-2">
+                <Badge tone="blue">Demand: {data.research.report.demand}</Badge>
+                <Badge tone="blue">Competition: {data.research.report.competition}</Badge>
+              </span>
+            }
+          />
+          <Bullets title="Category landscape" items={data.research.report.landscape.map((p) => `${p.point}${BASIS_NOTE[p.basis](p.source_ids)}`)} />
+          <p className="text-sm text-navy-800">
+            <span className="font-semibold">Price positioning: </span>
+            {data.research.report.price_positioning}
+          </p>
+          {data.research.report.competitors.length ? (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-navy-900">Competitor shortlist</h3>
+              <ul className="grid gap-2 text-sm sm:grid-cols-2 print:grid-cols-2">
+                {data.research.report.competitors.slice(0, 6).map((c) => (
+                  <li key={c.name} className="rounded-xl border border-line p-3 print:break-inside-avoid">
+                    <span className="font-semibold text-navy-900">{c.name}</span>
+                    <span className="text-xs text-muted"> · {c.marketplaces.join(", ")}</span>
+                    <p className="text-navy-800">{c.why_it_matters}</p>
+                    <p className="text-xs text-muted">Gap: {c.gap}{BASIS_NOTE[c.basis](c.source_ids)}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <Bullets title="Opportunities" items={data.research.report.opportunities.map((o) => `${o.title}: ${o.note}${BASIS_NOTE[o.basis](o.source_ids)}`)} />
+          {data.research.sources.length ? (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-navy-900">Sources</h3>
+              <ol className="space-y-0.5 text-xs text-muted">
+                {data.research.sources.map((s) => (
+                  <li key={s.id} className="break-all">
+                    [{s.id}] {s.title} · {s.url}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+          <StaleNote stale={data.research.stale} />
         </Section>
       ) : null}
 

@@ -14,6 +14,7 @@ const empty = (): ClientReportData => ({
   pricing: null,
   inventory: null,
   ads: null,
+  research: null,
   unavailable: [],
 });
 
@@ -23,7 +24,7 @@ describe("client report from the Steelnest sample files", () => {
   it("includes every section that has data and lists the rest as missing", () => {
     expect(includedSections(data)).toEqual(["performance", "leakage", "catalogue", "pricing", "inventory", "ads"]);
     // No audit yet: suggest the website audit and the launch audit.
-    expect(missingSections(data)).toEqual(["audit", "launch"]);
+    expect(missingSections(data)).toEqual(["audit", "launch", "research"]);
   });
 
   it("shows the headline numbers worked out by the agents", () => {
@@ -62,7 +63,7 @@ describe("client report with little or no data", () => {
     expect(includedSections(data)).toEqual([]);
     expect(headlineKpis(data)).toEqual([]);
     expect(topPriorities(data)).toEqual([]);
-    expect(missingSections(data)).toHaveLength(8);
+    expect(missingSections(data)).toHaveLength(9);
     expect(openingSummary(data)).toMatch(/^This report brings together/);
   });
 
@@ -78,5 +79,35 @@ describe("client report with little or no data", () => {
     const areas = topPriorities(data, 4).map((p) => p.area);
     expect(areas.filter((a) => a === "ads")).toHaveLength(1);
     expect(areas.filter((a) => a === "leakage")).toHaveLength(3);
+  });
+
+  it("adds the market research section and its high and medium opportunities", () => {
+    const op = (title: string, priority: "high" | "medium" | "low") => ({ title, type: "price_gap" as const, marketplace: "Amazon.in", note: "n", priority, basis: "data" as const, source_ids: [] });
+    const research = {
+      report: {
+        headline: "h",
+        demand: "high" as const,
+        competition: "moderate" as const,
+        landscape: [],
+        price_positioning: "p",
+        competitors: [],
+        opportunities: [op("Launch at 799", "high"), op("Add Myntra", "medium"), op("Minor", "low")],
+        keywords_to_target: [],
+        risks: [],
+        data_gaps: [],
+      },
+      sources: [],
+      webResearch: false,
+      updatedAt: "2026-12-11T10:00:00.000Z",
+      stale: false,
+      competitorsInData: 0,
+      searchTerms: 0,
+    };
+    const data = { ...empty(), research };
+    expect(includedSections(data)).toEqual(["research"]);
+    expect(topPriorities(data).map((p) => [p.title, p.urgency])).toEqual([
+      ["Launch at 799", 1],
+      ["Add Myntra", 2],
+    ]);
   });
 });
