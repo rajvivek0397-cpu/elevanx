@@ -326,6 +326,80 @@ export type Database = {
           },
         ];
       };
+      listing_content: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          run_id: string;
+          item_id: string;
+          sku: string;
+          name: string;
+          status: "draft" | "approved";
+          content: Json;
+          ai_content: Json;
+          facts_hash: string;
+          ai_model: string | null;
+          reused: boolean;
+          edited: boolean;
+          created_by: string | null;
+          updated_by: string | null;
+          approved_by: string | null;
+          approved_at: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          run_id: string;
+          item_id: string;
+          sku: string;
+          name: string;
+          content: Json;
+          ai_content: Json;
+          facts_hash: string;
+          ai_model?: string | null;
+          reused?: boolean;
+          created_by: string;
+          updated_by?: string | null;
+          status?: "draft";
+        };
+        Update: {
+          status?: "draft" | "approved";
+          content?: Json;
+          ai_content?: Json;
+          facts_hash?: string;
+          ai_model?: string | null;
+          reused?: boolean;
+          edited?: boolean;
+          updated_by?: string | null;
+          approved_by?: string | null;
+          approved_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "listing_content_item_id_organization_id_fkey";
+            columns: ["item_id", "organization_id"];
+            isOneToOne: true;
+            referencedRelation: "product_intelligence_items";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "listing_content_run_id_organization_id_fkey";
+            columns: ["run_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "product_intelligence_runs";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "listing_content_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
       activity_log: {
         Row: {
           id: number;
