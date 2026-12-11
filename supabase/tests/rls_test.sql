@@ -146,6 +146,27 @@ update public.brands set name = 'Viewer edit';
 reset role;
 select pg_temp.expect_count($$select * from public.brands where name = 'Viewer edit'$$, 0, 'viewer update had no effect');
 
+-- ---------------------------------------------------------------- brand delete
+-- B (another org) and C (viewer) cannot delete A's brand.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+delete from public.brands where id = :'brand_a';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+delete from public.brands where id = :'brand_a';
+reset role;
+select pg_temp.expect_count($$select * from public.brands where name = 'Test Brand One'$$, 1, 'B and viewer could not delete A brand');
+
+-- A (owner) deletes the brand; its products, audits and tasks go with it.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+delete from public.brands where id = :'brand_a';
+select pg_temp.expect_count('select * from public.brands', 0, 'owner deleted A brand');
+select pg_temp.expect_count('select * from public.products', 0, 'A brand products removed with it');
+select pg_temp.expect_count('select * from public.audit_jobs', 0, 'A brand audits removed with it');
+select pg_temp.expect_count('select * from public.tasks', 0, 'A brand tasks removed with it');
+reset role;
+select pg_temp.expect_count(format($$select * from public.brands where id = %L$$, :'brand_b'), 1, 'B brand untouched by A delete');
+
 -- ---------------------------------------------------------------- anon
 set role anon;
 reset request.jwt.claim.sub;

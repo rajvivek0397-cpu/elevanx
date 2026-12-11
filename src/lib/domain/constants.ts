@@ -69,3 +69,8 @@ export const TASK_STATUS_LABELS: Record<Enums<"task_status">, string> = {
 export const PRODUCTS_PAGE_SIZE = 25;
 export const MAX_IMPORT_ROWS = 2000;
 export const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
+
+/** Roles allowed to delete a brand. Matches the "owners and admins delete brands" RLS policy. */
+export function canDeleteBrands(role: Enums<"org_role">) {
+  return role === "owner" || role === "admin";
+}

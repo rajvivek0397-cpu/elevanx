@@ -3,7 +3,7 @@ import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
 import type { BrandInput } from "@/lib/validation/brand";
 import type { Enums, Tables } from "@/types/database";
-import { toServiceError } from "./errors";
+import { ServiceError, toServiceError } from "./errors";
 
 export type Brand = Tables<"brands">;
 
@@ -59,7 +59,7 @@ export async function getBrand(supabase: ServerSupabase, ws: Workspace, id: stri
 
 export async function getBrandSummary(supabase: ServerSupabase, ws: Workspace, brandId: string) {
   const org = ws.organization.id;
-  const [products, audits, openTasks] = await Promise.all([
+  const [products, audits, auditTotal, taskTotal, openTasks] = await Promise.all([
     supabase.from("products").select("id", { count: "exact", head: true }).eq("organization_id", org).eq("brand_id", brandId),
     supabase
       .from("audit_jobs")
@@ -68,6 +68,8 @@ export async function getBrandSummary(supabase: ServerSupabase, ws: Workspace, b
       .eq("brand_id", brandId)
       .order("created_at", { ascending: false })
       .limit(5),
+    supabase.from("audit_jobs").select("id", { count: "exact", head: true }).eq("organization_id", org).eq("brand_id", brandId),
+    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("organization_id", org).eq("brand_id", brandId),
     supabase
       .from("tasks")
       .select("id", { count: "exact", head: true })
@@ -75,8 +77,14 @@ export async function getBrandSummary(supabase: ServerSupabase, ws: Workspace, b
       .eq("brand_id", brandId)
       .neq("status", "done"),
   ]);
-  for (const r of [products, audits, openTasks]) if (r.error) throw toServiceError(r.error, "load the brand summary");
-  return { productCount: products.count ?? 0, audits: audits.data ?? [], openTaskCount: openTasks.count ?? 0 };
+  for (const r of [products, audits, auditTotal, taskTotal, openTasks]) if (r.error) throw toServiceError(r.error, "load the brand summary");
+  return {
+    productCount: products.count ?? 0,
+    audits: audits.data ?? [],
+    auditCount: auditTotal.count ?? 0,
+    taskCount: taskTotal.count ?? 0,
+    openTaskCount: openTasks.count ?? 0,
+  };
 }
 
 export async function createBrand(supabase: ServerSupabase, ws: Workspace, input: BrandInput) {
@@ -115,6 +123,25 @@ export async function updateBrandStatus(
     .select("id, name")
     .single();
   if (error) throw toServiceError(error, "update the onboarding status");
+  return data;
+}
+
+/**
+ * Deletes a brand. The database removes its products, CSV import history,
+ * audits and tasks with it (ON DELETE CASCADE). RLS only lets owners and
+ * admins delete brands; a blocked delete matches no row, so it reads as
+ * "not found" here.
+ */
+export async function deleteBrand(supabase: ServerSupabase, ws: Workspace, id: string) {
+  const { data, error } = await supabase
+    .from("brands")
+    .delete()
+    .eq("organization_id", ws.organization.id)
+    .eq("id", id)
+    .select("id, name")
+    .maybeSingle();
+  if (error) throw toServiceError(error, "delete the brand");
+  if (!data) throw new ServiceError("Brand not found, or you don't have permission to delete it.");
   return data;
 }
 

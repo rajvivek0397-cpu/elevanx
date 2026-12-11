@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Building2, ExternalLink, Plus } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/field";
@@ -45,6 +46,12 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
           ) : null
         }
       />
+
+      {sp.deleted === "1" ? (
+        <Alert tone="success" className="mb-4">
+          Brand deleted, along with its products, audits and tasks.
+        </Alert>
+      ) : null}
 
       <FilterBar resetHref="/brands" active={filtered}>
         <label htmlFor="q" className="sr-only">
