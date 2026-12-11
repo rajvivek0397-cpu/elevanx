@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, FileText, Globe, ListChecks, ScanSearch, Sparkles } from "lucide-react";
+import { Building2, FileText, Globe, IndianRupee, ListChecks, ScanSearch, Sparkles } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -73,7 +73,7 @@ export default async function AuditsPage({ searchParams }: { searchParams: Promi
       {engineReady ? (
         <Alert tone="info" className="mb-8">
           <strong className="font-semibold">The Brand Health Audit agent is in beta.</strong> It reads the website with AI and scores what it can see. Check findings before you
-          share a report with a client. Lost sales are not estimated until traffic and order data are connected.
+          share a report with a client. To put a rupee figure on lost sales, upload the brand&apos;s Amazon and Flipkart reports first.
         </Alert>
       ) : (
         <Alert tone="info" className="mb-8">
@@ -81,6 +81,22 @@ export default async function AuditsPage({ searchParams }: { searchParams: Promi
           settings. Until then, audits you start are recorded as <em>Queued</em> and no findings are generated.
         </Alert>
       )}
+
+      <Link
+        href="/audits/marketplace"
+        className="mb-8 flex flex-wrap items-center gap-4 rounded-2xl border border-line/80 bg-surface p-5 shadow-card transition-colors hover:border-brand-300"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+          <IndianRupee className="size-5" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-sm font-bold text-navy-900">Marketplace reports</span>
+          <span className="block text-sm text-muted">
+            Upload a brand&apos;s Amazon and Flipkart listings and sales reports. The audit then checks the real listings and shows lost sales in rupees.
+          </span>
+        </span>
+        <span className="text-sm font-semibold text-brand-600">Upload reports →</span>
+      </Link>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-1 lg:self-start">

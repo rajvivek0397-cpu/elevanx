@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { marketplaceLeakageSchema } from "./marketplace-leakage";
 
 // Shape of a Brand Health Audit report. The same schema constrains Claude's
 // structured output, validates it before it is stored, and parses it again
@@ -20,7 +21,7 @@ export const AUDIT_AREA_DESCRIPTIONS: Record<AuditAreaKey, string> = {
   product_content: "Titles, descriptions, benefits, specifications and listing gaps.",
   image_quality: "Image count, resolution, angles, backgrounds and storytelling.",
   pricing_strategy: "MRP and selling price on the website, discounts, and consistency with the catalogue.",
-  marketplace_readiness: "How ready the range is for Amazon, Flipkart and other marketplaces.",
+  marketplace_readiness: "How ready the range is for Amazon, Flipkart and other marketplaces, and the health of live listings when their reports are uploaded.",
 };
 
 export const AUDIT_TYPES = ["basic", "advanced", "launch"] as const;
@@ -82,7 +83,9 @@ export const auditModelOutputSchema = z.object({
   }),
   sales_leakage_signals: z
     .array(auditFindingSchema)
-    .describe("Places the site is likely losing sales (stock-outs, broken paths, weak calls to action). Qualitative only: never estimate lost revenue."),
+    .describe(
+      "Places the brand is likely losing sales (stock-outs, broken paths, weak calls to action, and marketplace listing problems). Quote rupee figures only from measured_marketplace_leakage; never estimate lost revenue yourself.",
+    ),
   top_actions: z.array(auditActionSchema).describe("Up to 5 highest-value fixes, best first."),
   limitations: z.array(z.string()).describe("What could not be checked and why."),
 });
@@ -107,6 +110,8 @@ export const auditReportSchema = auditModelOutputSchema.extend({
   models: z.object({ extraction: z.string(), analysis: z.string() }),
   generated_at: z.string(),
   evidence: auditEvidenceSummarySchema,
+  /** Sales leakage worked out from uploaded Amazon and Flipkart reports. Absent on older reports or when none were uploaded. */
+  marketplace: marketplaceLeakageSchema.optional(),
 });
 export type AuditReport = z.infer<typeof auditReportSchema>;
 

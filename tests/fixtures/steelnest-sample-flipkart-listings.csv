@@ -1,0 +1,7 @@
+Flipkart Serial Number,Seller SKU Id,Product Title,Listing Status,Inactive Reason,MRP,Your Selling Price,Your Stock Count
+SAMPLEFSN001,SAMPLE-ST-001,Sample Steelnest Steel Lunch Box 3 Containers 900 ml,ACTIVE,,1299,849,60
+SAMPLEFSN002,SAMPLE-ST-002,Sample Steelnest Insulated Steel Water Bottle 1 Litre,ACTIVE,,999,649,22
+SAMPLEFSN004,SAMPLE-ST-004,Sample Steelnest Masala Box 7 Containers,READY_FOR_ACTIVATION,Listing details pending review,899,599,0
+SAMPLEFSN007,SAMPLE-ST-007,Sample Steelnest Glass Storage Jars,INACTIVE,Image quality check failed,749,499,8
+SAMPLEFSN008,SAMPLE-ST-008,Sample Steelnest Steel Lunch Box 900 ml (variant),ACTIVE,,1299,849,0
+SAMPLEFSN009,SAMPLE-ST-009,Sample Steelnest Pressure Cooker 3 Litre,BLOCKED,Brand approval required,2299,1699,15
