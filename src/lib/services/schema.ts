@@ -14,6 +14,8 @@ const PROBES = [
     columns: "id",
   },
   { migration: "20261211200000_listing_content.sql", editorFile: "2026-12-11-listing-content-4-steps.sql", table: "listing_content", columns: "id" },
+  // Probes the last table the update creates, so a half-finished update still shows the notice.
+  { migration: "20261211300000_pricing_intelligence.sql", editorFile: "2026-12-11-pricing-intelligence-4-steps.sql", table: "pricing_reports", columns: "id" },
 ] as const;
 
 export type MissingMigration = { migration: string; editorFile: string | null };

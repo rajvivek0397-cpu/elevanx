@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Papa from "papaparse";
 import { CheckCircle2, Loader2, Sparkles, XCircle } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -17,27 +16,10 @@ import {
   missingRequiredColumns,
   type ColumnMapping,
 } from "@/lib/domain/product-intelligence";
+import { readGrid } from "./read-grid";
 import { MAX_INTELLIGENCE_FILE_BYTES, MAX_INTELLIGENCE_ROWS } from "@/lib/domain/constants";
 
 type Parsed = { fileName: string; headers: string[]; rows: Record<string, unknown>[]; headerLine: number; mapping: ColumnMapping };
-
-async function readGrid(file: File): Promise<unknown[][]> {
-  if (/\.xlsx$/i.test(file.name)) {
-    const { default: readXlsxFile } = await import("read-excel-file/universal-single-thread");
-    const sheets = await readXlsxFile(file);
-    // Use the sheet with the most rows: templates often start with an instructions tab.
-    const best = sheets.reduce((a, b) => (b.data.length > a.data.length ? b : a), sheets[0]);
-    return (best?.data ?? []) as unknown[][];
-  }
-  return new Promise((resolve, reject) => {
-    Papa.parse<unknown[]>(file, {
-      header: false,
-      skipEmptyLines: "greedy",
-      complete: (out) => resolve(out.data),
-      error: (err) => reject(err),
-    });
-  });
-}
 
 export function SheetUploader({ brands, defaultBrandId }: { brands: { id: string; name: string }[]; defaultBrandId?: string }) {
   const router = useRouter();
