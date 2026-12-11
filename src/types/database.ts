@@ -854,6 +854,154 @@ export type Database = {
           },
         ];
       };
+      ads_settings: {
+        Row: {
+          brand_id: string;
+          organization_id: string;
+          settings: Json;
+          updated_by: string | null;
+        } & Timestamps;
+        Insert: { brand_id: string; organization_id: string; settings: Json; updated_by?: string | null; updated_at?: string };
+        Update: { settings?: Json; updated_by?: string | null; updated_at?: string };
+        Relationships: [
+          {
+            foreignKeyName: "ads_settings_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: true;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      ads_uploads: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          marketplace: "amazon" | "flipkart";
+          report_type: "campaign" | "product" | "search_term" | "total_sales";
+          file_name: string;
+          row_count: number;
+          period_start: string | null;
+          period_end: string | null;
+          spend: number;
+          sales: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          brand_id: string;
+          marketplace: "amazon" | "flipkart";
+          report_type: "campaign" | "product" | "search_term" | "total_sales";
+          file_name: string;
+          row_count: number;
+          period_start?: string | null;
+          period_end?: string | null;
+          spend?: number;
+          sales?: number;
+          created_by: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "ads_uploads_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      ads_lines: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          report_type: "campaign" | "product" | "search_term" | "total_sales";
+          campaign: string | null;
+          ad_group: string | null;
+          sku: string | null;
+          product_name: string | null;
+          search_term: string | null;
+          targeting: string | null;
+          match_type: string | null;
+          impressions: number;
+          clicks: number;
+          spend: number;
+          orders: number;
+          sales: number;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          report_type: "campaign" | "product" | "search_term" | "total_sales";
+          campaign?: string | null;
+          ad_group?: string | null;
+          sku?: string | null;
+          product_name?: string | null;
+          search_term?: string | null;
+          targeting?: string | null;
+          match_type?: string | null;
+          impressions?: number;
+          clicks?: number;
+          spend?: number;
+          orders?: number;
+          sales?: number;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "ads_lines_upload_id_organization_id_fkey";
+            columns: ["upload_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "ads_uploads";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "ads_lines_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      ads_reports: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model?: string | null;
+          created_by: string;
+        };
+        Update: { report?: Json; inputs_hash?: string; ai_model?: string | null; created_by?: string | null; updated_at?: string };
+        Relationships: [
+          {
+            foreignKeyName: "ads_reports_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: true;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
       activity_log: {
         Row: {
           id: number;

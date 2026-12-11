@@ -18,6 +18,7 @@ const PROBES = [
   { migration: "20261211300000_pricing_intelligence.sql", editorFile: "2026-12-11-pricing-intelligence-4-steps.sql", table: "pricing_reports", columns: "id" },
   { migration: "20261211400000_inventory.sql", editorFile: "2026-12-11-inventory-4-steps.sql", table: "inventory_reports", columns: "id" },
   { migration: "20261211600000_marketplace_reports.sql", editorFile: "2026-12-11-marketplace-reports-4-steps.sql", table: "marketplace_sales", columns: "id" },
+  { migration: "20261211700000_ads_performance.sql", editorFile: "2026-12-11-ads-performance-4-steps.sql", table: "ads_reports", columns: "id" },
 ] as const;
 
 export type MissingMigration = { migration: string; editorFile: string | null };
