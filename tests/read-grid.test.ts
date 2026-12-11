@@ -52,7 +52,7 @@ describe("readGrid", () => {
     expect(sheet.periodStart).toBe("2026-11-01");
   });
   it("explains old .xls files and web pages saved as .xls/.csv instead of failing silently", async () => {
-    await expect(readGrid(new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0])], "report.csv"))).rejects.toThrow(/old Excel/);
+    await expect(readGrid(new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0])], "report.csv"))).rejects.toThrow(/old-style Excel/);
     await expect(readGrid(new File(["<html><table></table></html>"], "report.csv"))).rejects.toThrow(/web page/);
   });
 });
@@ -63,7 +63,6 @@ describe("checkSheetFile", () => {
     for (const n of ["a.csv", "A.CSV", "a.xlsx", "a.txt", "a.tsv", "a.csv.txt"]) expect(checkSheetFile(f(n), 1000)).toBeNull();
   });
   it("tells the user what to do with other files", () => {
-    expect(checkSheetFile(f("a.xls"), 1000)).toMatch(/Save As/);
     expect(checkSheetFile(f("a.zip"), 1000)).toMatch(/Unzip/);
     expect(checkSheetFile(f("a.csv", 0), 1000)).toMatch(/empty/);
     expect(checkSheetFile(f("a.csv", 2000), 1000)).toMatch(/limit/);
@@ -116,5 +115,31 @@ describe("sales history dates", () => {
     );
     expect(sheet.problems).toEqual([]);
     expect(sheet.lines.map((l) => l.sold_on)).toEqual(["2026-12-01", "2026-12-02"]);
+  });
+});
+
+describe("seller-hub .xls downloads", () => {
+  it("lets .xls names through to be checked by their contents", () => {
+    expect(checkSheetFile(new File([new Uint8Array(10)], "listing.xls"), 1000)).toBeNull();
+  });
+  it("reads a web-page table saved as .xls", async () => {
+    const html = "<html><body><table><tr><th>Seller SKU Id</th><th>FSN</th><th>Your Selling Price</th></tr><tr><td>SN-1</td><td>BOTX1</td><td>&#8377;1,299</td></tr></table></body></html>";
+    const grid = await readGrid(new File([html], "listing.xls"));
+    expect(grid).toEqual([["Seller SKU Id", "FSN", "Your Selling Price"], ["SN-1", "BOTX1", "₹1,299"]]);
+  });
+  it("explains a true old-style .xls file", async () => {
+    await expect(readGrid(new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0])], "listing.xls"))).rejects.toThrow(/Save As/);
+  });
+  it("picks the sheet the caller scores highest", async () => {
+    const csv = "a\nb\nc";
+    expect(await readGrid(new File([csv], "x.csv"), () => 0)).toEqual([["a"], ["b"], ["c"]]);
+  });
+});
+
+describe("impossible dates", () => {
+  it("rejects days that don't exist", () => {
+    expect(dateFrom("31/04/2026")).toBeNull();
+    expect(dateFrom("2026-02-30")).toBeNull();
+    expect(dateFrom("29/02/2028")).toBe("2028-02-29");
   });
 });

@@ -66,7 +66,8 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
     const bad = checkSheetFile(f, 25 * 1024 * 1024);
     if (bad) return setError(bad);
     try {
-      const grid = await readGrid(f);
+      // Excel downloads can hold several sheets (instructions, data, lookups): use the one with the most report lines.
+      const grid = await readGrid(f, (g) => Math.max(readListingsSheet(g).lines.length, readSalesReportSheet(g).lines.length));
       const guess = guessReport(grid, f.name);
       setKind(guess.kind);
       setMarketplace(guess.marketplace);
@@ -106,7 +107,11 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
           type="file"
           aria-label="Amazon or Flipkart report"
           accept={SHEET_ACCEPT}
-          onChange={(e) => onFile(e.target.files?.[0])}
+          onChange={(e) => {
+                // Clear the chooser so picking the same file again (after fixing it, or after an error) still uploads it.
+                void onFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
           className="block text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
         />
         <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(LISTINGS_TEMPLATE)}`} download="elevanx-listings-template.csv" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
@@ -188,7 +193,7 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
             </ul>
           )}
 
-          {parsed.sheet.problems.length ? (
+          {parsed.sheet.lines.length > 0 && parsed.sheet.problems.length > 0 ? (
             <div className="text-amber-800">
               <p className="font-medium">{plural(parsed.sheet.problems.length, "row")} skipped:</p>
               <ul className="list-disc pl-5 text-xs">
@@ -198,6 +203,14 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
                 {parsed.sheet.problems.length > 8 ? <li>and {parsed.sheet.problems.length - 8} more</li> : null}
               </ul>
             </div>
+          ) : null}
+          {!parsed.sheet.lines.length ? (
+            <Alert tone="error">
+              Nothing in this file can be saved as {parsed.kind === "listings" ? "a listings report" : "a sales report"}.{" "}
+              {parsed.sheet.problems[0] ?? ""} First check &ldquo;What&apos;s in this file?&rdquo; above: if it is a{" "}
+              {parsed.kind === "listings" ? "sales" : "listings"} report, change it there. Otherwise open the file and check that one of the first 10 rows holds the column names
+              (for example SKU, ASIN or FSN{parsed.kind === "sales" ? ", and Units or Quantity" : ""}).
+            </Alert>
           ) : null}
           {tooBig ? <Alert tone="error">This file has too many lines. Download a smaller report.</Alert> : null}
 
