@@ -8,6 +8,7 @@ import { analysePricing, type CatalogueProduct } from "@/lib/domain/audit-pricin
 import { STALE_RUN_MS } from "@/lib/domain/audits";
 import { overallScore, type AuditReport } from "@/lib/validation/audit-report";
 import { collectSiteEvidence } from "./collect";
+import { loadMarketplaceLeakage } from "@/lib/services/marketplace-reports";
 import { runLaunchAudit } from "./launch";
 import { launchInputsSchema, type LaunchReport } from "@/lib/validation/launch-readiness";
 import { analyseBrand, AuditAnalysisError } from "./analyze";
@@ -69,6 +70,8 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
         catalogue = (products ?? []).map((p) => ({ ...p, mrp: Number(p.mrp), selling_price: Number(p.selling_price) }));
       }
 
+      // Uploaded Amazon/Flipkart reports put rupee figures on sales leakage (any audit type).
+      const marketplace = await loadMarketplaceLeakage(supabase, ws, job.brand_id, job.audit_type === "advanced" ? catalogue : undefined);
       const evidence = await collectSiteEvidence(job.website_url);
       const pricing = analysePricing(evidence.websiteProducts, catalogue);
       const { output } = await analyseBrand(config, {
@@ -78,6 +81,7 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
         evidence,
         catalogue,
         pricing,
+        marketplace,
       });
 
       report = {
@@ -95,6 +99,7 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
           images_reviewed: evidence.images.length,
           shopify_catalog: evidence.shopifyCatalog,
         },
+        ...(marketplace ? { marketplace } : {}),
       };
       pagesAnalyzed = evidence.pages.length;
     }

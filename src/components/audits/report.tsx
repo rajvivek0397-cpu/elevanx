@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, CircleDashed, Info, TrendingDown } from "l
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { MarketplaceLeakageView } from "./marketplace-leakage";
 import {
   AUDIT_AREA_KEYS,
   AUDIT_AREA_LABELS,
@@ -128,23 +129,50 @@ export function AreaSection({ id, title, description, area }: { id: string; titl
   );
 }
 
-export function SalesLeakage({ report }: { report: AuditReport }) {
+export function SalesLeakage({ report, uploadHref }: { report: AuditReport; uploadHref?: string }) {
+  const mp = report.marketplace;
   return (
     <Card className="break-inside-avoid-page">
       <CardHeader
         title="Potential sales leakage"
-        description="Where the site is likely losing sales"
+        description={mp ? "Where the brand is losing sales on Amazon, Flipkart and its website" : "Where the site is likely losing sales"}
         action={
-          <Badge tone="neutral">
-            <TrendingDown className="size-3" aria-hidden /> To be estimated
-          </Badge>
+          mp ? (
+            <Badge tone="red">
+              <TrendingDown className="size-3" aria-hidden /> ₹{Math.round(mp.monthly_loss).toLocaleString("en-IN")} a month
+            </Badge>
+          ) : (
+            <Badge tone="neutral">
+              <TrendingDown className="size-3" aria-hidden /> To be estimated
+            </Badge>
+          )
         }
       />
       <CardBody>
-        <p className="rounded-xl bg-canvas px-4 py-3 text-sm text-navy-800">
-          Lost sales are not estimated from a website alone. A figure needs traffic, conversion and order data, which will come with marketplace and sales
-          reports. The signals below are what the audit could see on the site.
-        </p>
+        {mp ? (
+          <div className="mb-6">
+            <p className="mb-4 rounded-xl bg-canvas px-4 py-3 text-sm text-navy-800">
+              Worked out by ElevanX from the brand&apos;s own Amazon and Flipkart reports: each problem listing is valued at its daily sales in the uploaded sales report,
+              times 30. Figures marked as estimates had no sales of their own in that period.
+            </p>
+            <MarketplaceLeakageView leakage={mp} />
+          </div>
+        ) : (
+          <p className="rounded-xl bg-canvas px-4 py-3 text-sm text-navy-800">
+            Lost sales are not estimated from a website alone. Upload the brand&apos;s Amazon and Flipkart listings and sales reports
+            {uploadHref ? (
+              <>
+                {" "}
+                in{" "}
+                <a href={uploadHref} className="font-semibold text-brand-600 hover:text-brand-700 print:text-navy-800">
+                  Marketplace reports
+                </a>
+              </>
+            ) : null}{" "}
+            and run the audit again to put a rupee figure on it. The signals below are what the audit could see on the site.
+          </p>
+        )}
+        {mp && report.sales_leakage_signals.length ? <p className="mt-2 font-semibold text-navy-900">What the audit found</p> : null}
         {report.sales_leakage_signals.length ? (
           <ul className="mt-4 divide-y divide-line">
             {report.sales_leakage_signals.map((f, i) => (

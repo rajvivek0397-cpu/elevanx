@@ -717,6 +717,143 @@ export type Database = {
           },
         ];
       };
+      marketplace_report_uploads: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          marketplace: "amazon" | "flipkart";
+          kind: "listings" | "sales";
+          file_name: string;
+          row_count: number;
+          sku_count: number;
+          period_start: string | null;
+          period_end: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          brand_id: string;
+          marketplace: "amazon" | "flipkart";
+          kind: "listings" | "sales";
+          file_name: string;
+          row_count: number;
+          sku_count: number;
+          period_start?: string | null;
+          period_end?: string | null;
+          created_by: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_report_uploads_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      marketplace_listings: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          sku: string;
+          listing_id: string | null;
+          title: string | null;
+          price: number | null;
+          mrp: number | null;
+          quantity: number | null;
+          status: "active" | "out_of_stock" | "suppressed" | "inactive" | "blocked" | "incomplete";
+          status_detail: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          sku: string;
+          listing_id?: string | null;
+          title?: string | null;
+          price?: number | null;
+          mrp?: number | null;
+          quantity?: number | null;
+          status: "active" | "out_of_stock" | "suppressed" | "inactive" | "blocked" | "incomplete";
+          status_detail?: string | null;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_listings_upload_id_organization_id_fkey";
+            columns: ["upload_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "marketplace_report_uploads";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "marketplace_listings_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      marketplace_sales: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          sku: string;
+          listing_id: string | null;
+          title: string | null;
+          units: number;
+          revenue: number | null;
+          sessions: number | null;
+          page_views: number | null;
+          buy_box_pct: number | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          sku: string;
+          listing_id?: string | null;
+          title?: string | null;
+          units: number;
+          revenue?: number | null;
+          sessions?: number | null;
+          page_views?: number | null;
+          buy_box_pct?: number | null;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_sales_upload_id_organization_id_fkey";
+            columns: ["upload_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "marketplace_report_uploads";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "marketplace_sales_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
       ads_settings: {
         Row: {
           brand_id: string;
