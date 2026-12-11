@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import Papa from "papaparse";
 import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Select } from "@/components/ui/field";
 import { importProductsAction, previewImportAction } from "@/lib/actions/products";
+import { checkSheetFile, readGrid, SHEET_ACCEPT } from "@/components/intelligence/read-grid";
+import { safeAction } from "@/components/ui/safe-action";
 import { CSV_TEMPLATE_HEADERS, mapHeaders, pickFields, type AnalyzedRow, type ImportAnalysis } from "@/lib/domain/product-csv";
 import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_ROWS } from "@/lib/domain/constants";
 import type { ImportResult } from "@/lib/services/products";
@@ -51,46 +52,50 @@ export function CsvImporter({ brands, defaultBrandId }: { brands: { id: string; 
 
   const runPreview = (bId: string, name: string, rows: Record<string, unknown>[]) =>
     start(async () => {
-      const res = await previewImportAction({ brand_id: bId, file_name: name, rows });
+      const res = await safeAction(() => previewImportAction({ brand_id: bId, file_name: name, rows }));
       if (res.ok && res.data) setPreview(res.data);
       else if (!res.ok) setError(res.error);
     });
 
-  const onFile = (file: File | undefined) => {
+  const onFile = async (file: File | undefined) => {
     reset();
     setRecords(null);
     setFileName(null);
     if (!file) return;
-    if (!/\.csv$/i.test(file.name)) return setError("Please choose a .csv file.");
-    if (file.size > MAX_IMPORT_FILE_BYTES) return setError("The file is larger than 2 MB. Split it into smaller files.");
+    const bad = checkSheetFile(file, MAX_IMPORT_FILE_BYTES);
+    if (bad) return setError(bad);
 
-    Papa.parse<Record<string, unknown>>(file, {
-      header: true,
-      skipEmptyLines: "greedy",
-      transformHeader: (h) => h.trim(),
-      complete: (out) => {
-        const fields = out.meta.fields ?? [];
-        const { missing, mapping } = mapHeaders(fields);
-        if (missing.length) {
-          setError(`Missing required column${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}. Download the template to see the expected columns.`);
-          return;
-        }
-        if (!out.data.length) return setError("The file has no product rows.");
-        if (out.data.length > MAX_IMPORT_ROWS) return setError(`The file has ${out.data.length} rows. The limit is ${MAX_IMPORT_ROWS} per upload.`);
-        // Send only the mapped columns to the server, keyed by our field names.
-        const rows = out.data.map((raw) => pickFields(raw, mapping) as Record<string, unknown>);
-        setFileName(file.name);
-        setRecords(rows);
-        if (brandId) runPreview(brandId, file.name, rows);
-      },
-      error: (err) => setError(`Could not read the file: ${err.message}`),
-    });
+    let grid: unknown[][];
+    try {
+      grid = await readGrid(file);
+    } catch (err) {
+      return setError(`Couldn't read the file: ${err instanceof Error ? err.message : "unknown error"}. Open it in Excel, choose File > Save As > CSV, and upload that file.`);
+    }
+    const cell = (v: unknown) => (v === null || v === undefined ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).trim());
+    const fields = (grid[0] ?? []).map(cell);
+    const { missing, mapping } = mapHeaders(fields);
+    if (missing.length) {
+      return setError(
+        `Missing required column${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}. The first row of the file must hold the column names. Download the template to see the expected columns.`,
+      );
+    }
+    const data = grid
+      .slice(1)
+      .filter((row) => row.some((c) => cell(c) !== ""))
+      .map((row) => Object.fromEntries(fields.map((f, i) => [f, typeof row[i] === "number" ? row[i] : cell(row[i])])));
+    if (!data.length) return setError("The file has no product rows.");
+    if (data.length > MAX_IMPORT_ROWS) return setError(`The file has ${data.length} rows. The limit is ${MAX_IMPORT_ROWS} per upload.`);
+    // Send only the mapped columns to the server, keyed by our field names.
+    const rows = data.map((raw) => pickFields(raw, mapping) as Record<string, unknown>);
+    setFileName(file.name);
+    setRecords(rows);
+    if (brandId) runPreview(brandId, file.name, rows);
   };
 
   const onImport = () =>
     start(async () => {
       if (!records || !fileName || !brandId) return;
-      const res = await importProductsAction({ brand_id: brandId, file_name: fileName, rows: records });
+      const res = await safeAction(() => importProductsAction({ brand_id: brandId, file_name: fileName, rows: records }));
       if (res.ok && res.data) {
         setResult(res.data);
         setPreview(null);
@@ -133,11 +138,11 @@ export function CsvImporter({ brands, defaultBrandId }: { brands: { id: string; 
               ))}
             </Select>
           </Field>
-          <Field label="CSV file" htmlFor="import-file" hint={`Up to ${MAX_IMPORT_ROWS} rows and 2 MB.`} required>
+          <Field label="CSV or Excel file" htmlFor="import-file" hint={`Up to ${MAX_IMPORT_ROWS} rows and 2 MB.`} required>
             <input
               id="import-file"
               type="file"
-              accept=".csv,text/csv"
+              accept={SHEET_ACCEPT}
               onChange={(e) => onFile(e.target.files?.[0])}
               className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
             />

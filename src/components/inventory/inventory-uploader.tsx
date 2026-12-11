@@ -6,7 +6,8 @@ import { Download, Loader2, Upload } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/field";
-import { readGrid } from "@/components/intelligence/read-grid";
+import { checkSheetFile, readGrid, SHEET_ACCEPT } from "@/components/intelligence/read-grid";
+import { safeAction } from "@/components/ui/safe-action";
 import { importSalesAction, importStockAction } from "@/lib/actions/inventory";
 import { SALES_CHANNEL_LABELS, SALES_CHANNELS, STOCK_SOURCE_LABELS, STOCK_SOURCES, type SalesChannel, type StockSource } from "@/lib/domain/inventory";
 import { guessFileKind, MAX_SALES_LINES, MAX_STOCK_LINES, readSalesSheet, readStockSheet, type SalesSheet, type StockSheet } from "@/lib/domain/inventory-sheet";
@@ -42,8 +43,8 @@ export function InventoryUploader({ brandId }: { brandId: string }) {
     setNotice(null);
     setFile(null);
     if (!f) return;
-    if (!/\.(csv|xlsx)$/i.test(f.name)) return setError("Please choose an Excel (.xlsx) or CSV file.");
-    if (f.size > 15 * 1024 * 1024) return setError("The file is larger than 15 MB. Upload a shorter period.");
+    const bad = checkSheetFile(f, 15 * 1024 * 1024);
+    if (bad) return setError(bad);
     try {
       const grid = await readGrid(f);
       const guess = guessFileKind(grid, f.name);
@@ -63,17 +64,19 @@ export function InventoryUploader({ brandId }: { brandId: string }) {
       if (!parsed || !file) return;
       setError(null);
       if (parsed.kind === "stock") {
-        const res = await importStockAction({ brand_id: brandId, source, file_name: file.name, as_of: parsed.sheet.asOf, lines: parsed.sheet.lines });
+        const res = await safeAction(() => importStockAction({ brand_id: brandId, source, file_name: file.name, as_of: parsed.sheet.asOf, lines: parsed.sheet.lines }));
         if (!res.ok) return setError(res.error);
         const r = res.data!;
         setNotice(`Saved ${plural(r.lines, "stock line")} for ${plural(r.skus, "SKU")} at ${STOCK_SOURCE_LABELS[source]}${r.replaced ? ", replacing the earlier report from there" : ""}.`);
       } else {
-        const res = await importSalesAction({
-          brand_id: brandId,
-          channel: parsed.sheet.hasChannel ? "mixed" : channel,
-          file_name: file.name,
-          lines: parsed.sheet.lines.map((l) => [l.sku, l.channel, l.sold_on, l.units]),
-        });
+        const res = await safeAction(() =>
+          importSalesAction({
+            brand_id: brandId,
+            channel: parsed.sheet.hasChannel ? "mixed" : channel,
+            file_name: file.name,
+            lines: parsed.sheet.lines.map((l) => [l.sku, l.channel, l.sold_on, l.units]),
+          }),
+        );
         if (!res.ok) return setError(res.error);
         const r = res.data!;
         setNotice(`Saved ${plural(r.units, "unit")} sold across ${plural(r.skus, "SKU")}, ${r.from} to ${r.to}. Days uploaded before for the same SKUs were replaced, so nothing is counted twice.`);
@@ -88,7 +91,7 @@ export function InventoryUploader({ brandId }: { brandId: string }) {
         <input
           type="file"
           aria-label="Stock report or sales history"
-          accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          accept={SHEET_ACCEPT}
           onChange={(e) => onFile(e.target.files?.[0])}
           className="block text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
         />

@@ -66,14 +66,35 @@ export function marketplaceFrom(value: string): CompetitorMarketplace {
   return COMPETITOR_MARKETPLACES.includes(v as CompetitorMarketplace) ? (v as CompetitorMarketplace) : "other";
 }
 
-/** Dates as YYYY-MM-DD from "2026-12-01", "01/12/2026" (Indian day-first) or Excel dates. */
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const ymd = (y: string, m: number | string, d: string) => {
+  const year = y.length === 2 ? `20${y}` : y;
+  const month = Number(m);
+  const day = Number(d);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+};
+
+/**
+ * Dates as YYYY-MM-DD from "2026-12-01", "01/12/2026" or "01-12-26" (Indian day-first), "01-Dec-2026",
+ * "Dec 01, 2026", any of those followed by a time, and Excel dates (also when saved to CSV as a number like 46357).
+ */
 export function dateFrom(value: unknown): string | null {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
-  const s = String(value ?? "").trim();
-  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
-  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
-  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
+  if (typeof value === "number" && value > 30000 && value < 80000) {
+    // Excel serial day number (days since 1899-12-30).
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86_400_000).toISOString().slice(0, 10);
+  }
+  const s = String(value ?? "").trim().toLowerCase();
+  if (/^\d{5}(\.\d+)?$/.test(s)) return dateFrom(Number(s));
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?![\d])/);
+  if (m) return ymd(m[1], m[2], m[3]);
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?![\d])/);
+  if (m) return ymd(m[3], m[2], m[1]);
+  m = s.match(/^(\d{1,2})[\s-]([a-z]{3})[a-z]*\.?[\s,-]+(\d{4}|\d{2})(?![\d])/);
+  if (m && MONTHS.includes(m[2])) return ymd(m[3], MONTHS.indexOf(m[2]) + 1, m[1]);
+  m = s.match(/^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?![\d])/);
+  if (m && MONTHS.includes(m[1])) return ymd(m[3], MONTHS.indexOf(m[1]) + 1, m[2]);
   return null;
 }
 

@@ -6,7 +6,8 @@ import { Download, Loader2, Upload } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { readGrid } from "@/components/intelligence/read-grid";
+import { checkSheetFile, readGrid, SHEET_ACCEPT } from "@/components/intelligence/read-grid";
+import { safeAction } from "@/components/ui/safe-action";
 import { importListingsAction, importSalesReportAction } from "@/lib/actions/marketplace-reports";
 import {
   guessReport,
@@ -62,8 +63,8 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
     setNotice(null);
     setFile(null);
     if (!f) return;
-    if (!/\.(csv|xlsx|txt|tsv)$/i.test(f.name)) return setError("Please choose an Excel (.xlsx), CSV or tab-separated .txt file, as downloaded from Seller Central or the Flipkart seller hub.");
-    if (f.size > 25 * 1024 * 1024) return setError("The file is larger than 25 MB. Download a shorter period.");
+    const bad = checkSheetFile(f, 25 * 1024 * 1024);
+    if (bad) return setError(bad);
     try {
       const grid = await readGrid(f);
       const guess = guessReport(grid, f.name);
@@ -84,8 +85,8 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
       const base = { brand_id: brandId, marketplace, file_name: file.name };
       const res =
         parsed.kind === "listings"
-          ? await importListingsAction({ ...base, lines: parsed.sheet.lines })
-          : await importSalesReportAction({ ...base, period_start: period.from, period_end: period.to, lines: parsed.sheet.lines });
+          ? await safeAction(() => importListingsAction({ ...base, lines: parsed.sheet.lines }))
+          : await safeAction(() => importSalesReportAction({ ...base, period_start: period.from, period_end: period.to, lines: parsed.sheet.lines }));
       if (!res.ok) return setError(res.error);
       const r = res.data!;
       setNotice(
@@ -104,7 +105,7 @@ export function MarketplaceUploader({ brandId }: { brandId: string }) {
         <input
           type="file"
           aria-label="Amazon or Flipkart report"
-          accept=".xlsx,.csv,.txt,.tsv,text/csv,text/plain,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          accept={SHEET_ACCEPT}
           onChange={(e) => onFile(e.target.files?.[0])}
           className="block text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
         />
