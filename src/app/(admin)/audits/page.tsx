@@ -95,7 +95,7 @@ export default async function AuditsPage({ searchParams }: { searchParams: Promi
             Upload a brand&apos;s Amazon and Flipkart listings and sales reports. The audit then checks the real listings and shows lost sales in rupees.
           </span>
         </span>
-        <span className="text-sm font-semibold text-brand-600">Upload reports →</span>
+        <span className="text-sm font-semibold text-brand-600">Choose a brand to upload for →</span>
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-3">
