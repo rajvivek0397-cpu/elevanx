@@ -50,7 +50,7 @@ tests/                 Unit tests (Vitest)
 ## Getting started
 
 1. **Create a Supabase project** (or use an existing one).
-2. **Apply the schema.** Either paste each file in `supabase/migrations/` into the Supabase SQL editor, oldest first, or link the CLI and push:
+2. **Apply the schema.** Either paste each file in `supabase/migrations/` into the Supabase SQL editor, oldest first (if the editor says *Only singular query allowed*, use the one-statement version in `supabase/sql-editor/` instead), or link the CLI and push:
    ```bash
    npx supabase link --project-ref <your-project-ref>
    npx supabase db push
