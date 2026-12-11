@@ -63,7 +63,7 @@ export default async function BrandMarketplaceReportsPage({ params }: { params: 
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
+        <Card id="upload" className="scroll-mt-6 lg:col-span-3">
           <CardHeader title="Upload a report" description="Amazon or Flipkart, listings or sales. Excel, CSV or tab-separated .txt." />
           <CardBody>
             {ws.canWrite ? <MarketplaceUploader brandId={brand.id} /> : <p className="text-sm text-muted">Your role is read-only, so you can view reports but not upload them.</p>}

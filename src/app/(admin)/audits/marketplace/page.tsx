@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Building2, FileSpreadsheet, IndianRupee, ScanSearch, Store } from "lucide-react";
+import { ArrowLeft, Building2, FileSpreadsheet, IndianRupee, ScanSearch, Store, Upload } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -58,7 +58,7 @@ export default async function MarketplaceReportsPage() {
       </ol>
 
       <Card>
-        <CardHeader title="Choose a brand" description="Reports are kept per brand. The newest report of each kind replaces the older one." />
+        <CardHeader title="Choose a brand to upload for" description="Click Upload reports next to the brand. Reports are kept per brand, and the newest report of each kind replaces the older one." />
         {brands.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -67,13 +67,16 @@ export default async function MarketplaceReportsPage() {
                   <th scope="col" className="px-6 py-3 font-medium">Brand</th>
                   <th scope="col" className="px-6 py-3 font-medium">Reports uploaded</th>
                   <th scope="col" className="px-6 py-3 font-medium">Last upload</th>
+                  <th scope="col" className="px-6 py-3 font-medium">
+                    <span className="sr-only">Upload</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {brands.map((b) => (
                   <tr key={b.id} className="hover:bg-canvas/60">
                     <td className="px-6 py-3">
-                      <Link href={`/audits/marketplace/${b.id}`} className="font-medium text-brand-600 hover:text-brand-700">
+                      <Link href={`/audits/marketplace/${b.id}#upload`} className="font-medium text-brand-600 hover:text-brand-700">
                         {b.name}
                       </Link>
                       <span className="block text-xs text-muted">{b.category}</span>
@@ -92,6 +95,11 @@ export default async function MarketplaceReportsPage() {
                       )}
                     </td>
                     <td className="whitespace-nowrap px-6 py-3 text-muted">{b.lastUpload ? formatDateTime(b.lastUpload) : "—"}</td>
+                    <td className="px-6 py-3 text-right">
+                      <ButtonLink href={`/audits/marketplace/${b.id}#upload`} size="sm">
+                        <Upload className="size-4" aria-hidden /> Upload reports
+                      </ButtonLink>
+                    </td>
                   </tr>
                 ))}
               </tbody>
