@@ -1357,6 +1357,117 @@ export type Database = {
         Update: { brief?: Json; inputs_hash?: string; ai_model?: string | null; created_by?: string | null; updated_at?: string };
         Relationships: [];
       };
+      client_onboarding_profiles: {
+        Row: {
+          brand_id: string;
+          organization_id: string;
+          legal_name: string | null;
+          business_type: string | null;
+          gstin: string | null;
+          registered_address: string | null;
+          trademark_status: string | null;
+          trademark_number: string | null;
+          brand_story: string | null;
+          target_customer: string | null;
+          usp: string | null;
+          fulfilment: string | null;
+          warehouse_city: string | null;
+          contacts: Json;
+          not_needed: string[];
+          client_request: Json | null;
+          request_inputs_hash: string | null;
+          request_model: string | null;
+          workspace_created_at: string | null;
+          updated_by: string | null;
+        } & Timestamps;
+        Insert: {
+          brand_id: string;
+          organization_id: string;
+          legal_name?: string | null;
+          business_type?: string | null;
+          gstin?: string | null;
+          registered_address?: string | null;
+          trademark_status?: string | null;
+          trademark_number?: string | null;
+          brand_story?: string | null;
+          target_customer?: string | null;
+          usp?: string | null;
+          fulfilment?: string | null;
+          warehouse_city?: string | null;
+          contacts?: Json;
+          not_needed?: string[];
+          client_request?: Json | null;
+          request_inputs_hash?: string | null;
+          request_model?: string | null;
+          workspace_created_at?: string | null;
+          updated_by: string;
+        };
+        Update: {
+          legal_name?: string | null;
+          business_type?: string | null;
+          gstin?: string | null;
+          registered_address?: string | null;
+          trademark_status?: string | null;
+          trademark_number?: string | null;
+          brand_story?: string | null;
+          target_customer?: string | null;
+          usp?: string | null;
+          fulfilment?: string | null;
+          warehouse_city?: string | null;
+          contacts?: Json;
+          not_needed?: string[];
+          client_request?: Json | null;
+          request_inputs_hash?: string | null;
+          request_model?: string | null;
+          workspace_created_at?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      brand_marketplace_accounts: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          marketplace: string;
+          status: string;
+          seller_id: string | null;
+          store_name: string | null;
+          contact_name: string | null;
+          contact_email: string | null;
+          contact_phone: string | null;
+          team_access: string;
+          notes: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          marketplace: string;
+          status?: string;
+          seller_id?: string | null;
+          store_name?: string | null;
+          contact_name?: string | null;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          team_access?: string;
+          notes?: string | null;
+          created_by: string;
+        };
+        Update: {
+          status?: string;
+          seller_id?: string | null;
+          store_name?: string | null;
+          contact_name?: string | null;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          team_access?: string;
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       activity_log: {
         Row: {
           id: number;

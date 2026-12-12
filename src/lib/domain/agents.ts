@@ -1,7 +1,7 @@
 // Product roadmap for ElevanX AI agents. Brand Health Audit, Product
 // Intelligence, Content & Listing, Creative Intelligence, Pricing & Market
 // Intelligence, Inventory & Warehouse, Ads & Performance, Marketplace
-// Performance and Market Research run in beta; the rest are not operational yet.
+// Performance, Market Research and Client Onboarding run in beta; the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -170,5 +170,21 @@ export const AGENTS: AgentDefinition[] = [
     ],
     status: "beta",
     needs: ["Amazon or Flipkart sales / orders reports (Excel, CSV or .txt)", "Account health figures typed in from Seller Central / Seller Hub", "Claude API key for the report"],
+  },
+  {
+    slug: "client-onboarding",
+    href: "/client-onboarding",
+    usesClaude: true,
+    name: "Client Onboarding",
+    summary: "Collects everything ElevanX needs from a new brand in one checklist (company details, SKU master, photos and descriptions, marketplace accounts, pricing, margins and stock), asks the client for what is missing and sets up the brand workspace.",
+    plannedCapabilities: [
+      "Company and brand details: legal name, GSTIN, trademark, brand story, target customer, extra contacts",
+      "Checklist that ticks itself from the SKU sheet, product photos, marketplace reports, unit costs and stock reports already uploaded for the other agents",
+      "Marketplace account details: seller IDs, status, who manages each account and whether ElevanX has user access (never passwords)",
+      "Claude writes the email and WhatsApp message asking the client for exactly what is still missing",
+      "Brand workspace set-up: onboarding tasks for every gap, target marketplaces saved for the other agents, status moved to In progress",
+    ],
+    status: "beta",
+    needs: ["Brand profile with a main contact", "Claude API key for the client message (optional)"],
   },
 ];
