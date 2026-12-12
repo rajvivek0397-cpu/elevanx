@@ -37,6 +37,12 @@ const PROBES = [
     table: "creative_briefs",
     columns: "id",
   },
+  {
+    migration: "20261212100000_sales_agent.sql",
+    editorFile: "2026-12-12-sales-agent-4-steps.sql",
+    table: "sales_activities",
+    columns: "id",
+  },
 ] as const;
 
 export type MissingMigration = { migration: string; editorFile: string | null };
