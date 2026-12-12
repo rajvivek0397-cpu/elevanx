@@ -4,30 +4,43 @@ import { useEffect, useId, useState, useTransition } from "react";
 import { AlertTriangle, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-import { deleteBrandAction } from "@/lib/actions/brands";
+import { deleteBrandAction, previewBrandDeleteAction } from "@/lib/actions/brands";
+import type { BrandDeletePreview } from "@/lib/services/brands";
 
-type Linked = { products: number; audits: number; tasks: number };
-
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * Delete button plus a confirmation dialog. The dialog lists what will be
- * removed with the brand and asks for the brand's name when anything is linked.
+ * Delete button plus a confirmation dialog. When the dialog opens it loads
+ * what will be removed with the brand, and asks for the brand's name when
+ * anything is linked. `compact` shows a small trash icon for table rows.
  */
-export function DeleteBrandButton({ brandId, brandName, linked }: { brandId: string; brandName: string; linked: Linked }) {
+export function DeleteBrandButton({ brandId, brandName, compact = false }: { brandId: string; brandName: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState<BrandDeletePreview | null>(null);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [loading, startLoading] = useTransition();
+  const [pending, startDelete] = useTransition();
   const titleId = useId();
   const inputId = useId();
 
-  const hasLinked = linked.products + linked.audits + linked.tasks > 0;
-  const confirmed = !hasLinked || typed.trim().toLowerCase() === brandName.trim().toLowerCase();
+  const hasLinked = preview ? Object.values(preview).some((n) => n > 0) : false;
+  const confirmed = preview !== null && (!hasLinked || typed.trim().toLowerCase() === brandName.trim().toLowerCase());
+
+  const openDialog = () => {
+    setOpen(true);
+    setError(null);
+    startLoading(async () => {
+      const res = await previewBrandDeleteAction(brandId);
+      if (res.ok && res.data) setPreview(res.data);
+      else setError(res.ok ? "Could not check this brand." : res.error);
+    });
+  };
 
   const close = () => {
     if (pending) return;
     setOpen(false);
+    setPreview(null);
     setTyped("");
     setError(null);
   };
@@ -39,14 +52,36 @@ export function DeleteBrandButton({ brandId, brandName, linked }: { brandId: str
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const items = preview
+    ? [
+        preview.products ? plural(preview.products, "product") : null,
+        preview.audits ? plural(preview.audits, "audit") : null,
+        preview.tasks ? plural(preview.tasks, "task") : null,
+        preview.files ? plural(preview.files, "uploaded file") : null,
+        preview.clientUsers ? `Client portal access for ${plural(preview.clientUsers, "person", "people")}` : null,
+      ].filter((x): x is string => x !== null)
+    : [];
+
   return (
     <>
-      <Button type="button" variant="danger" onClick={() => setOpen(true)}>
-        <Trash2 className="size-4" aria-hidden /> Delete
-      </Button>
+      {compact ? (
+        <button
+          type="button"
+          onClick={openDialog}
+          className="rounded-lg p-2 text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+          aria-label={`Delete ${brandName}`}
+          title="Delete brand"
+        >
+          <Trash2 className="size-4" aria-hidden />
+        </button>
+      ) : (
+        <Button type="button" variant="danger" onClick={openDialog}>
+          <Trash2 className="size-4" aria-hidden /> Delete
+        </Button>
+      )}
 
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 text-left" role="dialog" aria-modal="true" aria-labelledby={titleId}>
           <button type="button" className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm" aria-label="Close" onClick={close} />
           <div className="relative w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-xl">
             <div className="flex items-start gap-3">
@@ -61,13 +96,18 @@ export function DeleteBrandButton({ brandId, brandName, linked }: { brandId: str
               </div>
             </div>
 
-            {hasLinked ? (
+            {loading ? (
+              <p className="mt-4 flex items-center gap-2 text-sm text-muted">
+                <Loader2 className="size-4 animate-spin" aria-hidden /> Checking what&apos;s linked to this brand…
+              </p>
+            ) : preview && hasLinked ? (
               <div className="mt-4 space-y-3 text-sm">
-                <p className="text-navy-800">These will be deleted with the brand:</p>
+                <p className="text-navy-800">Everything for this brand will be deleted with it, including:</p>
                 <ul className="list-disc space-y-0.5 pl-5 text-navy-800">
-                  {linked.products ? <li>{plural(linked.products, "product")}</li> : null}
-                  {linked.audits ? <li>{plural(linked.audits, "audit")}</li> : null}
-                  {linked.tasks ? <li>{plural(linked.tasks, "task")}</li> : null}
+                  {items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                  <li>All agent reports, uploads and settings for this brand</li>
                 </ul>
                 <div>
                   <label htmlFor={inputId} className="mb-1.5 block font-medium text-navy-800">
@@ -76,22 +116,24 @@ export function DeleteBrandButton({ brandId, brandName, linked }: { brandId: str
                   <Input id={inputId} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus />
                 </div>
               </div>
-            ) : (
-              <p className="mt-4 text-sm text-navy-800">Nothing else is linked to this brand yet, so only the brand itself will be removed.</p>
-            )}
+            ) : preview ? (
+              <p className="mt-4 text-sm text-navy-800">
+                This brand has no products, audits, tasks or files yet. The brand and any agent reports or settings for it will be removed.
+              </p>
+            ) : null}
 
             {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
 
             <div className="mt-6 flex justify-end gap-2">
-              <Button type="button" variant="secondary" onClick={close} disabled={pending} autoFocus={!hasLinked}>
+              <Button type="button" variant="secondary" onClick={close} disabled={pending}>
                 Cancel
               </Button>
               <Button
                 type="button"
                 variant="destructive"
-                disabled={!confirmed || pending}
+                disabled={!confirmed || pending || loading}
                 onClick={() =>
-                  start(async () => {
+                  startDelete(async () => {
                     setError(null);
                     // On success the action redirects to the brand list.
                     const res = await deleteBrandAction(brandId);

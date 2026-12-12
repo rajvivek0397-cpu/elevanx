@@ -74,11 +74,7 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
               </ButtonLink>
             ) : null}
             {canDeleteBrands(ws.role) ? (
-              <DeleteBrandButton
-                brandId={brand.id}
-                brandName={brand.name}
-                linked={{ products: summary.productCount, audits: summary.auditCount, tasks: summary.taskCount }}
-              />
+              <DeleteBrandButton brandId={brand.id} brandName={brand.name} />
             ) : null}
           </>
         }
