@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getClientBrands, getCurrentUser } from "@/lib/auth/session";
 import { createClient, type ServerSupabase } from "@/lib/supabase/server";
 import { ServiceError } from "@/lib/services/errors";
-import { createRequest, decideApproval, uploadBrandFile } from "@/lib/services/client-collab";
-import { decisionSchema, fileMetaSchema, requestSchema } from "@/lib/validation/client-portal";
+import { answerRequest, createRequest, decideApproval, uploadBrandFile } from "@/lib/services/client-collab";
+import { answerSchema, decisionSchema, fileMetaSchema, requestSchema } from "@/lib/validation/client-portal";
 import { fieldErrorsOf, type ActionResult } from "@/lib/validation/shared";
 import { formToObject } from "./shared";
 
@@ -65,5 +65,16 @@ export async function decideApprovalAction(_prev: ActionResult | null, formData:
     await decideApproval(supabase, { id: v.id, decision: v.decision, comment: v.comment ?? null });
     revalidatePath(`/portal/${v.brand_id}`, "layout");
     return { ok: true, message: v.decision === "approved" ? "Approved. Thank you." : "Sent back with your comments." };
+  });
+}
+
+export async function answerRequestAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const parsed = answerSchema.safeParse(formToObject(formData));
+  if (!parsed.success) return { ok: false, error: "Check the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error) };
+  const v = parsed.data;
+  return withClientAdmin(v.brand_id, async ({ supabase }) => {
+    await answerRequest(supabase, { id: v.id, answer: v.answer });
+    revalidatePath(`/portal/${v.brand_id}`, "layout");
+    return { ok: true, message: "Thank you. Your account manager will update the listings." };
   });
 }

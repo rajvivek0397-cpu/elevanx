@@ -82,21 +82,33 @@ export function CategoryScores({ categories }: { categories: ScoreRow[] }) {
   );
 }
 
-const SOURCE_LABEL: Record<AuditFindingRow["source"], { label: string; tone: BadgeTone }> = {
-  rule: { label: "Measured by rule check", tone: "blue" },
-  ai: { label: "AI observation · quote verified", tone: "navy" },
-  ai_image: { label: "AI observation · image", tone: "neutral" },
+const SOURCE_LABEL: Record<AuditFindingRow["source"], { label: string; tone: BadgeTone; basis: string }> = {
+  rule: { label: "Measured by rule check", tone: "blue", basis: "Observed fact (measured by code)" },
+  ai: { label: "AI observation · quote verified", tone: "navy", basis: "AI interpretation of quoted page text" },
+  ai_image: { label: "AI observation · image", tone: "neutral", basis: "AI estimate from a product photo" },
 };
+
+/** Short, stable id for a finding in the report (F-01, F-02...). */
+export const findingId = (f: Pick<AuditFindingRow, "position">) => `F-${String(f.position + 1).padStart(2, "0")}`;
+
+/** Confidence in words. Rule findings are measured, so their confidence is high. */
+export function confidenceLevel(f: Pick<AuditFindingRow, "source" | "confidence">): string {
+  if (f.source === "rule") return "High (measured)";
+  if (f.confidence === null) return "Not rated";
+  const pct = Math.round(f.confidence * 100);
+  return `${f.confidence >= 0.8 ? "High" : f.confidence >= 0.5 ? "Medium" : "Low"} (AI ${pct}%)`;
+}
 
 export function FindingCard({ finding, controls }: { finding: AuditFindingRow; controls?: ReactNode }) {
   const rejected = finding.review_status === "rejected";
   return (
     <li className={cn("break-inside-avoid py-4 first:pt-0 last:pb-0", rejected && "opacity-60")}>
       <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-xs text-muted">{findingId(finding)}</span>
         <Badge tone={SEVERITY_TONE[finding.severity]}>{SEVERITY_LABEL[finding.severity]}</Badge>
         <p className={cn("font-semibold text-navy-900", rejected && "line-through")}>{finding.title}</p>
         <Badge tone={SOURCE_LABEL[finding.source].tone}>{SOURCE_LABEL[finding.source].label}</Badge>
-        {finding.confidence !== null ? <span className="text-xs text-muted">AI confidence {Math.round(finding.confidence * 100)}%</span> : null}
+        <span className="text-xs text-muted">Confidence: {confidenceLevel(finding)}</span>
         {finding.edited ? <span className="text-xs text-muted">· edited by ElevanX</span> : null}
         {rejected ? <Badge tone="red">Hidden from client</Badge> : null}
       </div>
@@ -118,6 +130,16 @@ export function FindingCard({ finding, controls }: { finding: AuditFindingRow; c
           <span className="font-semibold text-brand-700">Fix:</span> {finding.recommendation}
         </p>
       ) : null}
+      <p className="mt-1.5 text-xs text-muted">
+        <span className="font-semibold text-navy-700">Basis:</span> {SOURCE_LABEL[finding.source].basis}
+        {finding.page_url ? <span className="hidden break-all print:inline"> · Source: {finding.page_url}</span> : null}
+        {finding.data_limitations ? (
+          <>
+            {" "}
+            · <span className="font-semibold text-navy-700">Limitations:</span> {finding.data_limitations}
+          </>
+        ) : null}
+      </p>
       {controls ? <div className="mt-2 print:hidden">{controls}</div> : null}
     </li>
   );

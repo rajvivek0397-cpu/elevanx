@@ -247,7 +247,7 @@ export async function listFiles(supabase: ServerSupabase, brandId: string) {
 
 export async function listRequests(supabase: ServerSupabase, brandId: string) {
   return rows(
-    supabase.from("client_requests").select("id, title, details, category, status, response, created_at, resolved_at").eq("brand_id", brandId).order("created_at", { ascending: false }).limit(100),
+    supabase.from("client_requests").select("id, title, details, category, status, response, raised_by, client_answer, answered_at, created_at, resolved_at").eq("brand_id", brandId).order("created_at", { ascending: false }).limit(100),
     "load requests",
   );
 }

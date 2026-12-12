@@ -146,7 +146,7 @@ export async function listBrandFiles(supabase: ServerSupabase, ws: Workspace, br
 export async function listOrgRequests(supabase: ServerSupabase, ws: Workspace, opts: { brandId?: string; openOnly?: boolean } = {}) {
   let q = supabase
     .from("client_requests")
-    .select("id, brand_id, title, details, category, status, response, created_at, resolved_at, brands ( name )")
+    .select("id, brand_id, title, details, category, status, response, raised_by, client_answer, answered_at, created_at, resolved_at, brands ( name )")
     .eq("organization_id", ws.organization.id)
     .order("created_at", { ascending: false })
     .limit(200);
@@ -215,6 +215,17 @@ export async function withdrawApproval(supabase: ServerSupabase, ws: Workspace, 
     .eq("id", id)
     .eq("status", "pending");
   if (error) throw toServiceError(error, "withdraw the approval");
+}
+
+/** A brand's client_admin answers a request ElevanX raised (for example missing product details). */
+export async function answerRequest(supabase: ServerSupabase, input: { id: string; answer: string }) {
+  const { error } = await supabase.rpc("answer_client_request", { request: input.id, answer: input.answer });
+  if (error) {
+    if (error.code === "42501") throw new ServiceError("This request was already closed or is no longer available.");
+    if (error.code === "22023") throw new ServiceError(error.message);
+    if (error.code === "PGRST202" || /function .*answer_client_request/i.test(error.message)) throw new ServiceError("Answering isn't set up yet. Ask your account manager to run the latest database update.");
+    throw toServiceError(error, "send your answer");
+  }
 }
 
 export async function decideApproval(supabase: ServerSupabase, input: { id: string; decision: "approved" | "changes_requested"; comment: string | null }) {

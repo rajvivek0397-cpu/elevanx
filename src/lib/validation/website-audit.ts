@@ -85,6 +85,7 @@ export const websiteAiOutputSchema = z.object({
         recommendation: z.string().describe("Concrete, practical fix, 1-2 sentences."),
         severity: severitySchema.describe("Your priority for this issue."),
         confidence: z.number().describe("0 to 1: how sure you are about the impact and fix. Not a measured probability."),
+        data_limitations: z.string().describe("What the evidence could not show for this issue, in one short sentence (e.g. 'Only 3 of the product pages were read'). Empty string if nothing."),
       }),
     )
     .describe("One entry per failed or warning check."),
@@ -100,6 +101,7 @@ export const websiteAiOutputSchema = z.object({
         image_label: z.string().nullable().describe("Label of the image the observation is about, exactly as given. null for a page observation."),
         evidence_quote: z.string().describe("For a page: words copied exactly from that page's title, description, headings or text. For an image: what you see."),
         confidence: z.number().describe("0 to 1."),
+        data_limitations: z.string().describe("What could not be verified for this observation, one short sentence. Empty string if nothing."),
       }),
     )
     .describe("Up to 8 extra business or content issues that the rule checks do not cover, each tied to a page or image."),
@@ -133,6 +135,8 @@ export const websiteFindingSchema = z.object({
   page_url: z.string().max(2000).nullable(),
   source: z.enum(FINDING_SOURCES),
   confidence: z.number().min(0).max(1).nullable(),
+  /** What this finding could not check. Shown next to the evidence. */
+  data_limitations: z.string().max(1000).nullable(),
 });
 export type WebsiteFinding = z.infer<typeof websiteFindingSchema>;
 
