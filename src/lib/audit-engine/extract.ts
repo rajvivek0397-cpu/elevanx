@@ -45,11 +45,20 @@ export type PageEvidence = {
   contactSignals: { whatsapp: boolean; phone: boolean; email: boolean };
   priceMentions: string[];
   jsonLdProducts: WebsiteProduct[];
+  /** Content of <meta name="viewport">, or null. */
+  viewport: string | null;
+  /** True when <meta name="robots"> says noindex. */
+  noindex: boolean;
+  /** Same-site links (no query string or fragment), for link checks and page discovery. */
+  internalLinks: string[];
+  /** http:// images, scripts, stylesheets and frames on an https page. */
+  mixedContent: number;
 };
 
 const TEXT_EXCERPT_CHARS = 3500;
 const MAX_IMAGES = 40;
 const MAX_PRODUCT_LINKS = 30;
+const MAX_INTERNAL_LINKS = 150;
 const POLICY_PATTERNS: Record<string, RegExp> = {
   returns: /return|refund|exchange/i,
   shipping: /shipping|delivery/i,
@@ -163,6 +172,13 @@ export function extractPage(html: string, url: string, status: number): PageEvid
   const root = parse(html, { comment: false, blockTextElements: { script: true, style: false, noscript: false, pre: true } });
   const meta = (selector: string) => orNull(root.querySelector(selector)?.getAttribute("content"));
 
+  const isHttps = url.startsWith("https:");
+  const mixedContent = isHttps
+    ? root.querySelectorAll("img[src], script[src], iframe[src], link[rel=stylesheet]").filter((el) => /^http:\/\//i.test(el.getAttribute("src") ?? el.getAttribute("href") ?? "")).length
+    : 0;
+  const viewport = orNull(root.querySelector('meta[name="viewport"]')?.getAttribute("content"));
+  const noindex = /noindex/i.test(root.querySelector('meta[name="robots"]')?.getAttribute("content") ?? "");
+
   const jsonLdBlocks = root
     .querySelectorAll('script[type="application/ld+json"]')
     .map((s) => s.rawText)
@@ -184,6 +200,7 @@ export function extractPage(html: string, url: string, status: number): PageEvid
   const policyLinks: Record<string, string | null> = Object.fromEntries(Object.keys(POLICY_PATTERNS).map((k) => [k, null]));
   const marketplaceLinks = new Set<string>();
   const socialLinks = new Set<string>();
+  const internalLinks = new Set<string>();
   for (const a of root.querySelectorAll("a")) {
     const href = absoluteUrl(a.getAttribute("href"), url);
     if (!href) continue;
@@ -194,6 +211,7 @@ export function extractPage(html: string, url: string, status: number): PageEvid
       else if (SOCIAL_HOSTS.test(host)) socialLinks.add(host);
       continue;
     }
+    if (internalLinks.size < MAX_INTERNAL_LINKS) internalLinks.add(`${u.origin}${u.pathname}`);
     if (isProductPath(u.pathname) && productLinks.size < MAX_PRODUCT_LINKS) productLinks.add(`${u.origin}${u.pathname}`);
     const label = `${clean(a.text)} ${u.pathname}`;
     for (const [key, re] of Object.entries(POLICY_PATTERNS)) if (!policyLinks[key] && re.test(label)) policyLinks[key] = href;
@@ -234,6 +252,10 @@ export function extractPage(html: string, url: string, status: number): PageEvid
     },
     priceMentions: [...new Set(text.match(/(₹|rs\.?|inr)\s?[\d,]+(\.\d{1,2})?/gi) ?? [])].slice(0, 30),
     jsonLdProducts: productsFromJsonLd(jsonLdBlocks, url),
+    viewport,
+    noindex,
+    internalLinks: [...internalLinks],
+    mixedContent,
   };
 }
 

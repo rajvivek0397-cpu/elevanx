@@ -13,6 +13,7 @@ import { RunAuditButton } from "@/components/audits/run-audit-button";
 import { AutoRefresh } from "@/components/audits/auto-refresh";
 import { ScoreBadge } from "@/components/audits/report";
 import { Badge } from "@/components/ui/badge";
+import { AUDIT_STAGE_LABELS } from "@/lib/validation/website-audit";
 import { isAuditEngineConfigured } from "@/lib/audit-engine/config";
 import { canRunAudit, isStalledRun } from "@/lib/domain/audits";
 import { AUDIT_TYPE_LABELS } from "@/lib/validation/audit-report";
@@ -147,6 +148,16 @@ export default async function AuditsPage({ searchParams }: { searchParams: Promi
                       <td className="whitespace-nowrap px-6 py-4 text-muted">{formatDateTime(job.created_at)}</td>
                       <td className="px-6 py-4">
                         <AuditStatusBadge status={job.status} />
+                        {job.status === "completed" ? (
+                          <Badge tone={job.review_status === "approved" ? "green" : job.review_status === "rejected" ? "red" : "amber"} className="ml-1.5">
+                            {job.review_status === "approved" ? "Client can see" : job.review_status === "rejected" ? "Rejected" : "Needs review"}
+                          </Badge>
+                        ) : null}
+                        {job.status === "running" && job.stage && !isStalledRun(job) ? (
+                          <p className="mt-1 text-xs text-muted">
+                            {AUDIT_STAGE_LABELS[job.stage]} · {job.progress}%
+                          </p>
+                        ) : null}
                         {isStalledRun(job) ? <p className="mt-1 text-xs text-red-600">Stopped before finishing</p> : null}
                         {job.status === "failed" && job.error_message ? <p className="mt-1 max-w-64 text-xs text-red-600">{job.error_message}</p> : null}
                       </td>

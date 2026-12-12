@@ -6,6 +6,8 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 type Timestamps = { created_at: string; updated_at: string };
+type AuditStageValue = "queued" | "crawling" | "checking" | "analysing" | "scoring" | "saving" | "done" | "failed";
+type WebsiteCategoryValue = "seo" | "product_listing" | "user_experience" | "conversion" | "trust" | "technical";
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "12" };
@@ -168,6 +170,12 @@ export type Database = {
           report: Json | null;
           model: string | null;
           pages_analyzed: number | null;
+          stage: AuditStageValue | null;
+          progress: number;
+          review_status: "pending" | "approved" | "rejected";
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_note: string | null;
         } & Timestamps;
         Insert: {
           organization_id: string;
@@ -187,6 +195,12 @@ export type Database = {
           report?: Json | null;
           model?: string | null;
           pages_analyzed?: number | null;
+          stage?: AuditStageValue | null;
+          progress?: number;
+          review_status?: "pending" | "approved" | "rejected";
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_note?: string | null;
         };
         Relationships: [
           {
@@ -197,6 +211,115 @@ export type Database = {
             referencedColumns: ["id", "organization_id"];
           },
         ];
+      };
+      crawl_pages: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          audit_id: string;
+          url: string;
+          page_type: "home" | "product" | "category" | "policy" | "contact" | "about" | "faq" | "other";
+          http_status: number | null;
+          robots_allowed: boolean;
+          response_ms: number | null;
+          size_bytes: number | null;
+          extracted: Json | null;
+          error: string | null;
+          fetched_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          audit_id: string;
+          url: string;
+          page_type: "home" | "product" | "category" | "policy" | "contact" | "about" | "faq" | "other";
+          http_status?: number | null;
+          robots_allowed?: boolean;
+          response_ms?: number | null;
+          size_bytes?: number | null;
+          extracted?: Json | null;
+          error?: string | null;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      audit_findings: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          audit_id: string;
+          check_id: string | null;
+          category: WebsiteCategoryValue;
+          severity: "critical" | "high" | "medium" | "low";
+          title: string;
+          business_impact: string | null;
+          recommendation: string | null;
+          evidence: string;
+          page_url: string | null;
+          source: "rule" | "ai" | "ai_image";
+          confidence: number | null;
+          position: number;
+          review_status: "pending" | "approved" | "rejected";
+          edited: boolean;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          audit_id: string;
+          check_id?: string | null;
+          category: WebsiteCategoryValue;
+          severity: "critical" | "high" | "medium" | "low";
+          title: string;
+          business_impact?: string | null;
+          recommendation?: string | null;
+          evidence: string;
+          page_url?: string | null;
+          source: "rule" | "ai" | "ai_image";
+          confidence?: number | null;
+          position?: number;
+        };
+        Update: {
+          severity?: "critical" | "high" | "medium" | "low";
+          title?: string;
+          business_impact?: string | null;
+          recommendation?: string | null;
+          review_status?: "pending" | "approved" | "rejected";
+          edited?: boolean;
+        };
+        Relationships: [];
+      };
+      audit_scores: {
+        Row: {
+          audit_id: string;
+          organization_id: string;
+          brand_id: string;
+          category: WebsiteCategoryValue;
+          weight: number;
+          score: number | null;
+          checks_passed: number;
+          checks_warning: number;
+          checks_failed: number;
+          checks_unavailable: number;
+          methodology: string | null;
+          created_at: string;
+        };
+        Insert: {
+          audit_id: string;
+          organization_id: string;
+          brand_id: string;
+          category: WebsiteCategoryValue;
+          weight: number;
+          score?: number | null;
+          checks_passed?: number;
+          checks_warning?: number;
+          checks_failed?: number;
+          checks_unavailable?: number;
+          methodology?: string | null;
+        };
+        Update: never;
+        Relationships: [];
       };
       sales_prospects: {
         Row: {

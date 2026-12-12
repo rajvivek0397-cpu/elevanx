@@ -65,12 +65,24 @@ export default async function PortalWork({ params }: { params: Promise<{ brandId
           {audits.length || reports.length ? (
             <ul className="divide-y divide-line text-sm">
               {audits.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-2 px-5 py-3">
-                  <span>
-                    <span className="font-medium text-navy-900">{a.audit_type === "launch" ? "Launch readiness audit" : "Brand health audit"}</span>
-                    <span className="block text-xs text-muted">{formatDate(a.completed_at ?? a.created_at)}</span>
-                  </span>
-                  {a.overall_score !== null ? <ScoreBadge score={a.overall_score} /> : null}
+                <li key={a.id}>
+                  {a.audit_type === "launch" ? (
+                    <span className="flex items-center justify-between gap-2 px-5 py-3">
+                      <span>
+                        <span className="font-medium text-navy-900">Launch readiness audit</span>
+                        <span className="block text-xs text-muted">{formatDate(a.completed_at ?? a.created_at)}</span>
+                      </span>
+                      {a.overall_score !== null ? <ScoreBadge score={a.overall_score} /> : null}
+                    </span>
+                  ) : (
+                    <Link href={`/portal/${brandId}/audits/${a.id}`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-canvas/60">
+                      <span>
+                        <span className="font-medium text-navy-900">Website audit</span>
+                        <span className="block text-xs text-muted">{formatDate(a.completed_at ?? a.created_at)} · open report</span>
+                      </span>
+                      {a.overall_score !== null ? <ScoreBadge score={a.overall_score} /> : null}
+                    </Link>
+                  )}
                 </li>
               ))}
               {reports.map((f) => (

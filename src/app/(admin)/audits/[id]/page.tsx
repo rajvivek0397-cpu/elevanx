@@ -15,7 +15,11 @@ import { LaunchReportView } from "@/components/audits/launch-report";
 import { launchReportSchema } from "@/lib/validation/launch-readiness";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { getAuditJob } from "@/lib/services/audits";
+import { getAuditJob, listAuditFindings } from "@/lib/services/audits";
+import { websiteAuditReportSchema } from "@/lib/validation/website-audit";
+import { AuditProgress, CategoryScores, ChecksTable, CrawlSummary, FindingsByCategory } from "@/components/audits/website-report";
+import { FindingControls, ReviewPanel } from "@/components/audits/review-controls";
+import { MarketplaceLeakageView } from "@/components/audits/marketplace-leakage";
 import { isAuditEngineConfigured } from "@/lib/audit-engine/config";
 import { canRunAudit, isStalledRun } from "@/lib/domain/audits";
 import { formatDateTime, formatNumber, hostnameOf } from "@/lib/domain/format";
@@ -35,11 +39,15 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
   if (!job) notFound();
 
   const isLaunch = job.audit_type === "launch";
-  const parsed = job.report && !isLaunch ? auditReportSchema.safeParse(job.report) : null;
+  const isV2 = !isLaunch && !!job.report && (job.report as { version?: unknown }).version === 2;
+  const parsedV2 = isV2 ? websiteAuditReportSchema.safeParse(job.report) : null;
+  const webReport = parsedV2?.success ? parsedV2.data : null;
+  const findings = webReport ? await listAuditFindings(supabase, job.id) : [];
+  const parsed = job.report && !isLaunch && !isV2 ? auditReportSchema.safeParse(job.report) : null;
   const report = parsed?.success ? parsed.data : null;
   const parsedLaunch = job.report && isLaunch ? launchReportSchema.safeParse(job.report) : null;
   const launchReport = parsedLaunch?.success ? parsedLaunch.data : null;
-  const hasReport = !!(report || launchReport);
+  const hasReport = !!(report || launchReport || webReport);
   const stalled = isStalledRun(job);
   const running = job.status === "running" && !stalled;
   const runnable = ws.canWrite && isAuditEngineConfigured() && canRunAudit(job);
@@ -64,7 +72,7 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
         </div>
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0">
-            <p className="eyebrow mb-2 text-brand-600">{isLaunch ? "Launch readiness report" : "Brand health report"}</p>
+            <p className="eyebrow mb-2 text-brand-600">{isLaunch ? "Launch readiness report" : webReport ? "Website audit report" : "Brand health report"}</p>
             <h1 className="font-display text-3xl font-extrabold tracking-tight text-navy-900">{brandName}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
               {job.website_url ? (
@@ -92,9 +100,14 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
           <span className="inline-flex items-center gap-2">
             <Loader2 className="size-4 animate-spin" aria-hidden />
             <strong className="font-semibold">The audit is running.</strong>{" "}
-            {isLaunch ? "It reviews the checklist, product data and margins and writes the launch plan." : "It reads the website, reviews product images and writes the report."} This
-            usually takes one to three minutes; the page updates by itself.
+            {isLaunch ? "It reviews the checklist, product data and margins and writes the launch plan." : "It reads the website, runs the rule checks, and the AI explains what was found."} This
+            usually takes one to three minutes. You can close this page; the audit keeps running and the page updates by itself.
           </span>
+          {!isLaunch ? (
+            <div className="mt-4">
+              <AuditProgress stage={job.stage} progress={job.progress} />
+            </div>
+          ) : null}
         </Alert>
       ) : null}
       {stalled ? (
@@ -117,6 +130,94 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
         <Alert tone="error" className="mb-8">
           The stored report could not be read. Run a new audit for this brand.
         </Alert>
+      ) : null}
+
+      {job.status === "completed" && hasReport ? (
+        <Card className="mb-8 print:hidden">
+          <CardHeader
+            title={job.review_status === "approved" ? "Approved: the client can see this report" : job.review_status === "rejected" ? "Rejected: the client will not see this report" : "Waiting for your review"}
+            description={
+              job.review_status === "pending"
+                ? "The client can't see this report yet. Check the findings below, edit or hide any that are wrong, then approve it for the client portal."
+                : `${job.reviewed_at ? `Reviewed ${formatDateTime(job.reviewed_at)}.` : ""}${job.review_note ? ` Note: ${job.review_note}` : ""}`
+            }
+            action={<Badge tone={job.review_status === "approved" ? "green" : job.review_status === "rejected" ? "red" : "amber"}>{job.review_status === "approved" ? "Approved" : job.review_status === "rejected" ? "Rejected" : "In review"}</Badge>}
+          />
+          {ws.canWrite ? (
+            <CardBody>
+              <ReviewPanel jobId={job.id} status={job.review_status} />
+            </CardBody>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {webReport ? (
+        <div className="space-y-6">
+          {webReport.ai_status === "failed" ? (
+            <Alert tone="info">
+              The AI explanation step did not finish ({webReport.ai_error ?? "unknown error"}). The scores and rule findings are complete; their wording is standard. Use Retry to run the audit
+              again if you want the AI explanations.
+            </Alert>
+          ) : null}
+          <div className="grid gap-6 lg:grid-cols-5 print:block print:space-y-6">
+            <Card className="lg:col-span-3 break-inside-avoid-page">
+              <CardHeader title="Summary" />
+              <CardBody>
+                <p className="text-sm leading-relaxed text-navy-800">{webReport.summary}</p>
+              </CardBody>
+            </Card>
+            <Card className="lg:col-span-2 break-inside-avoid-page">
+              <CardHeader title="Top actions" description="Highest-value fixes first" />
+              <CardBody>
+                {webReport.top_actions.length ? (
+                  <ol className="list-decimal space-y-3 pl-5 text-sm">
+                    {webReport.top_actions.map((a, i) => (
+                      <li key={i}>
+                        <p className="font-semibold text-navy-900">{a.title}</p>
+                        <p className="text-navy-800">{a.detail}</p>
+                        <p className="text-xs text-muted">
+                          Impact {a.impact} · effort {a.effort}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="text-sm text-muted">See the findings below.</p>
+                )}
+              </CardBody>
+            </Card>
+          </div>
+          <Card className="break-inside-avoid-page">
+            <CardHeader title="Website health score by category" description="Calculated by code from the rule checks, not by the AI" />
+            <CardBody>
+              <CategoryScores categories={webReport.categories} />
+            </CardBody>
+          </Card>
+          <FindingsByCategory findings={findings} controls={ws.canWrite && job.review_status !== "approved" ? (f) => <FindingControls finding={f} /> : undefined} />
+          {webReport.marketplace ? (
+            <Card className="break-inside-avoid-page">
+              <CardHeader title="Sales leakage on marketplaces" description="From the brand's uploaded Amazon and Flipkart reports" />
+              <CardBody>
+                <MarketplaceLeakageView leakage={webReport.marketplace} />
+              </CardBody>
+            </Card>
+          ) : null}
+          <Card className="break-inside-avoid-page">
+            <CardHeader title="All rule checks" description="Pass, warning, fail, or not checked when the data wasn't available (never counted as a fail)" />
+            <CardBody>
+              <ChecksTable checks={webReport.checks} />
+            </CardBody>
+          </Card>
+          <Card className="break-inside-avoid-page">
+            <CardHeader title="What the audit looked at" description="Measured by ElevanX, not estimated" />
+            <CardBody>
+              <CrawlSummary report={webReport} />
+              <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted">
+                Generated by the ElevanX Website Audit agent (beta){webReport.model ? <> with <Badge tone="neutral">{webReport.model}</Badge></> : null}. AI explanations can be wrong; review them before approving.
+              </p>
+            </CardBody>
+          </Card>
+        </div>
       ) : null}
 
       {report ? (

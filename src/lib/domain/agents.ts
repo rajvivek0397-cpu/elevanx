@@ -33,9 +33,11 @@ export const AGENTS: AgentDefinition[] = [
     href: "/audits",
     usesClaude: true,
     name: "Brand Health Audit",
-    summary: "Reads a brand's website (and, for advanced audits, its catalogue) and scores five areas of e-commerce health with a prioritised fix list.",
+    summary: "Website audit agent: crawls a brand's site within robots.txt, runs 26 rule checks with evidence, has Claude explain them, and scores six weighted categories. Staff approve each report before the client sees it.",
     plannedCapabilities: [
-      "Website and UX, product content, image quality, pricing and marketplace readiness scores",
+      "SEO, product listing, user experience, conversion, trust and technical scores, calculated in code",
+      "Every finding shows its evidence; checks that couldn't run are marked, not failed",
+      "Admin review: edit or hide findings, then approve for the client portal",
       "Price checks against the catalogue (advanced audit)",
       "Downloadable report with the top fixes",
       "Launch readiness audit and launch plan for brands not online yet",

@@ -8,7 +8,7 @@ import { ServiceError, toServiceError } from "./errors";
 export async function listAuditJobs(supabase: ServerSupabase, ws: Workspace, limit = 50) {
   const { data, error } = await supabase
     .from("audit_jobs")
-    .select("id, brand_id, website_url, status, audit_type, overall_score, error_message, created_at, started_at, completed_at, brands ( name )")
+    .select("id, brand_id, website_url, status, audit_type, overall_score, error_message, created_at, started_at, completed_at, stage, progress, review_status, brands ( name )")
     .eq("organization_id", ws.organization.id)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -102,11 +102,89 @@ export async function getAuditJob(supabase: ServerSupabase, ws: Workspace, id: s
   const { data, error } = await supabase
     .from("audit_jobs")
     .select(
-      "id, brand_id, website_url, status, audit_type, launch_inputs, overall_score, report, model, pages_analyzed, error_message, created_at, started_at, completed_at, brands ( name, category, country )",
+      "id, brand_id, website_url, status, audit_type, launch_inputs, overall_score, report, model, pages_analyzed, error_message, created_at, started_at, completed_at, stage, progress, review_status, reviewed_at, review_note, brands ( name, category, country )",
     )
     .eq("organization_id", ws.organization.id)
     .eq("id", id)
     .maybeSingle();
   if (error) throw toServiceError(error, "load the audit");
+  return data;
+}
+
+// ---------------------------------------------------------------------------
+// Website Audit findings, scores and review
+// ---------------------------------------------------------------------------
+
+const FINDING_COLUMNS =
+  "id, audit_id, check_id, category, severity, title, business_impact, recommendation, evidence, page_url, source, confidence, position, review_status, edited";
+
+/** Findings of one audit. Staff see all; RLS shows clients only non-rejected findings of approved audits. */
+export async function listAuditFindings(supabase: ServerSupabase, auditId: string) {
+  const { data, error } = await supabase.from("audit_findings").select(FINDING_COLUMNS).eq("audit_id", auditId).order("position").limit(200);
+  if (error) throw toServiceError(error, "load the audit findings");
+  return data.map((f) => ({ ...f, confidence: f.confidence === null ? null : Number(f.confidence) }));
+}
+export type AuditFindingRow = Awaited<ReturnType<typeof listAuditFindings>>[number];
+
+export async function listAuditScores(supabase: ServerSupabase, auditId: string) {
+  const { data, error } = await supabase
+    .from("audit_scores")
+    .select("category, weight, score, checks_passed, checks_warning, checks_failed, checks_unavailable")
+    .eq("audit_id", auditId);
+  if (error) throw toServiceError(error, "load the audit scores");
+  return data.map((s) => ({ ...s, weight: Number(s.weight) }));
+}
+
+/** Approve (clients can see it), reject (never shown) or reopen a finished audit. */
+export async function reviewAuditJob(
+  supabase: ServerSupabase,
+  ws: Workspace,
+  id: string,
+  decision: "approved" | "rejected" | "pending",
+  note: string | null,
+) {
+  const { data, error } = await supabase
+    .from("audit_jobs")
+    .update({
+      review_status: decision,
+      reviewed_by: decision === "pending" ? null : ws.user.id,
+      reviewed_at: decision === "pending" ? null : new Date().toISOString(),
+      review_note: note,
+    })
+    .eq("organization_id", ws.organization.id)
+    .eq("id", id)
+    .eq("status", "completed")
+    .select("id, brand_id, brands ( name )")
+    .maybeSingle();
+  if (error) throw toServiceError(error, "save the review");
+  if (!data) throw new ServiceError("Only finished audits can be reviewed.");
+  if (decision === "approved") {
+    const { error: fError } = await supabase
+      .from("audit_findings")
+      .update({ review_status: "approved" })
+      .eq("organization_id", ws.organization.id)
+      .eq("audit_id", id)
+      .eq("review_status", "pending");
+    if (fError) throw toServiceError(fError, "approve the findings");
+  }
+  return { id: data.id, brandId: data.brand_id, brandName: data.brands?.name ?? "brand" };
+}
+
+export async function updateAuditFinding(
+  supabase: ServerSupabase,
+  ws: Workspace,
+  id: string,
+  patch: { title?: string; severity?: "critical" | "high" | "medium" | "low"; business_impact?: string | null; recommendation?: string | null; review_status?: "pending" | "approved" | "rejected" },
+) {
+  const edited = patch.title !== undefined || patch.business_impact !== undefined || patch.recommendation !== undefined || patch.severity !== undefined;
+  const { data, error } = await supabase
+    .from("audit_findings")
+    .update({ ...patch, ...(edited ? { edited: true } : {}) })
+    .eq("organization_id", ws.organization.id)
+    .eq("id", id)
+    .select("id, audit_id")
+    .maybeSingle();
+  if (error) throw toServiceError(error, "update the finding");
+  if (!data) throw new ServiceError("That finding was not found.");
   return data;
 }
