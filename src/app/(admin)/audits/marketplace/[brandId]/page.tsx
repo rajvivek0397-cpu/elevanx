@@ -69,13 +69,13 @@ export default async function BrandMarketplaceReportsPage({ params }: { params: 
 
       <div className="grid gap-6 lg:grid-cols-5">
         <Card id="upload" className="scroll-mt-6 lg:col-span-3">
-          <CardHeader title="Upload a report" description="Amazon or Flipkart, listings or sales. Excel, CSV or tab-separated .txt." />
+          <CardHeader title="Upload a report" description="Amazon or Flipkart: listings, sales and orders, or returns and RTO. Excel, CSV or tab-separated .txt." />
           <CardBody>
             {ws.canWrite ? <MarketplaceUploader brandId={brand.id} /> : <p className="text-sm text-muted">Your role is read-only, so you can view reports but not upload them.</p>}
           </CardBody>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader title="Uploaded reports" description="The audit uses the newest of each kind. Older sales reports are kept for Marketplace performance." />
+          <CardHeader title="Uploaded reports" description="The audit uses the newest of each kind. Older sales and returns reports are kept for Marketplace performance and Returns & RTO. Removing a report removes its orders and returns too." />
           <CardBody>
             {uploads.length ? (
               <ul className="divide-y divide-line text-sm">
@@ -84,7 +84,7 @@ export default async function BrandMarketplaceReportsPage({ params }: { params: 
                     <div className="min-w-0">
                       <p className="break-all font-medium text-navy-900">{u.file_name}</p>
                       <p className="text-xs text-muted">
-                        {MARKETPLACE_LABELS[u.marketplace]} {u.kind === "listings" ? "listings" : "sales"} · {formatNumber(u.row_count)} {u.kind === "listings" ? "listings" : "SKUs"}
+                        {MARKETPLACE_LABELS[u.marketplace]} {u.kind} · {formatNumber(u.row_count)} {u.kind === "listings" ? "listings" : u.kind === "returns" ? "return lines" : "SKUs"}
                         {u.period_start && u.period_end ? ` · ${formatDate(u.period_start)} to ${formatDate(u.period_end)}` : ""} · uploaded {formatDateTime(u.created_at)}
                       </p>
                     </div>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { orderLinesSchema } from "./returns";
 import { LISTING_STATUSES, MARKETPLACES, MAX_DAILY_LINES, MAX_LISTING_LINES, MAX_SALES_PERIOD_DAYS, MAX_SALES_REPORT_LINES, periodDays } from "@/lib/domain/marketplace-report";
 
 const sku = z
@@ -62,6 +63,8 @@ export const importSalesReportSchema = z
     lines: z.array(salesTotalSchema).min(1, "The file has no sales lines.").max(MAX_SALES_REPORT_LINES, `At most ${MAX_SALES_REPORT_LINES} SKUs per file.`),
     /** Day-by-day lines, only for files with order dates. */
     daily: z.array(dailySalesSchema).max(MAX_DAILY_LINES, `At most ${MAX_DAILY_LINES} day lines per file.`).default([]),
+    /** One line per SKU per order, for the Returns & RTO agent. Only for files with order IDs. */
+    orders: orderLinesSchema.default([]),
   })
   .refine((v) => v.period_start <= v.period_end, { message: "The start date must be on or before the end date.", path: ["period_start"] })
   .refine((v) => periodDays(v.period_start, v.period_end) <= MAX_SALES_PERIOD_DAYS, { message: "The report can cover at most one year.", path: ["period_end"] })

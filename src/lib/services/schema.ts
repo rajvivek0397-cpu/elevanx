@@ -55,6 +55,12 @@ const PROBES = [
     table: "usage_logs",
     columns: "id",
   },
+  {
+    migration: "20261212400000_returns_rto.sql",
+    editorFile: "2026-12-12-returns-rto-4-steps.sql",
+    table: "returns_reports",
+    columns: "id",
+  },
 ] as const;
 
 export type MissingMigration = { migration: string; editorFile: string | null };

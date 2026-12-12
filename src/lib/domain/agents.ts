@@ -1,7 +1,7 @@
 // Product roadmap for ElevanX AI agents. Brand Health Audit, Product
 // Intelligence, Content & Listing, Creative Intelligence, Pricing & Market
 // Intelligence, Inventory & Warehouse, Ads & Performance, Marketplace
-// Performance, Market Research and Client Onboarding run in beta; the rest are not operational yet.
+// Performance, Returns & RTO, Market Research and Client Onboarding run in beta; the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -186,6 +186,23 @@ export const AGENTS: AgentDefinition[] = [
     ],
     status: "beta",
     needs: ["Amazon or Flipkart sales / orders reports (Excel, CSV or .txt)", "Account health figures typed in from Seller Central / Seller Hub", "Claude API key for the report"],
+  },
+  {
+    slug: "returns-rto",
+    href: "/returns",
+    usesClaude: true,
+    name: "Returns & RTO Intelligence",
+    summary: "Shows why products come back: customer returns and RTO (never delivered) kept apart, by SKU, marketplace, COD vs prepaid, pincode and courier, with the money lost and Claude's fixes.",
+    plannedCapabilities: [
+      "Orders, order lines and returns stored per brand, from the same Amazon and Flipkart orders reports the other agents use (no second upload)",
+      "Amazon returns report and Flipkart returns report (where RTO is a \"courier return\") read with reasons, status, courier and pincode",
+      "Customer return rate and RTO rate by SKU, marketplace, payment method, pincode and courier",
+      "Money lost: shipping both ways plus damaged or defective stock, and sales value returned",
+      "AI recommendations: listing, packaging and quality fixes for customer returns; COD checks, pincodes and couriers for RTO",
+      "Shown to clients in their portal under Returns & RTO",
+    ],
+    status: "beta",
+    needs: ["Amazon or Flipkart orders reports with order IDs", "Amazon and Flipkart returns reports", "Claude API key for the recommendations"],
   },
   {
     slug: "client-onboarding",

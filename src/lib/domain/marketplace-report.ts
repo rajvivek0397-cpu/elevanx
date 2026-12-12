@@ -15,9 +15,9 @@ export const MARKETPLACES = ["amazon", "flipkart"] as const;
 export type Marketplace = (typeof MARKETPLACES)[number];
 export const MARKETPLACE_LABELS: Record<Marketplace, string> = { amazon: "Amazon", flipkart: "Flipkart" };
 
-export const REPORT_KINDS = ["listings", "sales"] as const;
+export const REPORT_KINDS = ["listings", "sales", "returns"] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
-export const REPORT_KIND_LABELS: Record<ReportKind, string> = { listings: "Listings report", sales: "Sales / business report" };
+export const REPORT_KIND_LABELS: Record<ReportKind, string> = { listings: "Listings report", sales: "Sales / orders / business report", returns: "Returns / RTO report" };
 
 export const LISTING_STATUSES = ["active", "out_of_stock", "suppressed", "inactive", "blocked", "incomplete"] as const;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
@@ -39,8 +39,8 @@ export const MAX_SALES_PERIOD_DAYS = 366;
 /** Day-by-day lines (one per SKU per day) kept from a dated sales file. Bigger files are added up by week. */
 export const MAX_DAILY_LINES = 60000;
 
-const squash = (h: string) => h.replace(/^\uFEFF/, "").toLowerCase().replace(/[\s_\-().:/#%₹?]/g, "");
-const cellText = (v: unknown) => (v === null || v === undefined ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).trim());
+export const squash = (h: string) => h.replace(/^\uFEFF/, "").toLowerCase().replace(/[\s_\-().:/#%₹?]/g, "");
+export const cellText = (v: unknown) => (v === null || v === undefined ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).trim());
 
 const SKU = ["sku", "sellersku", "merchantsku", "msku", "skuid", "sellerskuid", "skucode", "itemsku", "yoursku"];
 const LISTING_ID = ["asin", "asin1", "childasin", "fsn", "flipkartserialnumber", "productid", "listingid", "itemid"];
@@ -88,7 +88,7 @@ const SALES_COLUMNS = {
 type ListingColumn = keyof typeof LISTING_COLUMNS;
 type SalesColumn = keyof typeof SALES_COLUMNS;
 
-function mapHeaders<C extends string>(headers: string[], columns: Record<C, readonly string[]>) {
+export function mapHeaders<C extends string>(headers: string[], columns: Record<C, readonly string[]>) {
   const map: Partial<Record<C, number>> = {};
   // Exact names first (so "Units Ordered" wins over a looser alias), in the order the aliases are listed.
   const keys = headers.map(squash);
@@ -104,7 +104,7 @@ function mapHeaders<C extends string>(headers: string[], columns: Record<C, read
   return map;
 }
 
-function findHeader<C extends string>(grid: unknown[][], columns: Record<C, readonly string[]>, need: (map: Partial<Record<C, number>>) => boolean) {
+export function findHeader<C extends string>(grid: unknown[][], columns: Record<C, readonly string[]>, need: (map: Partial<Record<C, number>>) => boolean) {
   for (let i = 0; i < Math.min(grid.length, 10); i++) {
     const map = mapHeaders(grid[i].map(cellText), columns);
     if (need(map)) return { index: i, map };
@@ -126,6 +126,11 @@ export function guessReport(grid: unknown[][], fileName = ""): { marketplace: Ma
   const name = fileName.toLowerCase();
   const flipkart = has(["fsn", "flipkartserialnumber", "yoursellingprice", "listingstatus", "inactivereason", "orderitemid", "fulfilmenttype"]) || /flipkart|fk[_\-\s.]|fbf/.test(name);
   const amazon = !flipkart && (has(["asin", "asin1", "childasin", "parentasin", "sellersku", "featuredofferbuyboxpercentage", "orderedproductsales"]) || /amazon|amzn|asin|fba/.test(name));
+  // Returns reports: Amazon customer returns (FBA or seller-fulfilled), Flipkart returns / RTO.
+  const returns =
+    has(["returntype", "returnreason", "returnid", "returnrequestdate", "returnrequeststatus", "detaileddisposition", "returnquantity", "returnstatus", "returndate", "returnsubreason", "amazonrmaid"]) ||
+    (/return|\brto\b/.test(name) && !/order|sales|business/.test(name));
+  if (returns) return { marketplace: amazon ? "amazon" : flipkart ? "flipkart" : "amazon", kind: "returns" };
   const sales =
     has(["unitsordered", "orderedproductsales", "sessionstotal", "featuredofferbuyboxpercentage", "orderdate", "orderedon", "orderitemid", "gmv", "invoiceamount"]) ||
     (/sales|business|order/.test(name) && !/listing/.test(name));
