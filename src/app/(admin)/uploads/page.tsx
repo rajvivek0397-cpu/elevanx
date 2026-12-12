@@ -55,7 +55,7 @@ export default async function DataUploadsPage({ searchParams }: { searchParams: 
       </ol>
 
       <Card>
-        <CardHeader title="Choose a brand" description="Ready counts the files every brand needs; optional files (competitor prices, research files, catalogue) are left out." />
+        <CardHeader title="Choose a brand" description="Click Upload files next to the brand to see each file and its Upload button. Ready counts the files every brand needs; optional files (competitor prices, research files, catalogue) are left out." />
         {brands.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -65,6 +65,9 @@ export default async function DataUploadsPage({ searchParams }: { searchParams: 
                   <th scope="col" className="px-6 py-3 font-medium">Files ready</th>
                   <th scope="col" className="px-6 py-3 font-medium">Still missing</th>
                   <th scope="col" className="px-6 py-3 font-medium">Last upload</th>
+                  <th scope="col" className="px-6 py-3 font-medium">
+                    <span className="sr-only">Upload</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -83,6 +86,11 @@ export default async function DataUploadsPage({ searchParams }: { searchParams: 
                     </td>
                     <td className="px-6 py-3 text-muted">{b.missing.length ? b.missing.join(", ") : "Nothing"}</td>
                     <td className="px-6 py-3 text-muted">{b.lastAt ? formatDate(b.lastAt) : "Never"}</td>
+                    <td className="px-6 py-3 text-right">
+                      <ButtonLink href={`/uploads/${b.id}${suffix}`} size="sm" className="whitespace-nowrap">
+                        <Upload className="size-4" aria-hidden /> Upload files
+                      </ButtonLink>
+                    </td>
                   </tr>
                 ))}
               </tbody>
