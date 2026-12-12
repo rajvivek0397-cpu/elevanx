@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiUsage } from "@/lib/ai/usage";
 import { createHash } from "node:crypto";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
@@ -413,7 +414,7 @@ export async function generateInventoryReport(supabase: ServerSupabase, ws: Work
   if (!isClaudeConfigured()) throw new ServiceError("AI reports are switched off: ANTHROPIC_API_KEY is not set on the server.");
   let result: Awaited<ReturnType<typeof writeInventoryReport>>;
   try {
-    result = await writeInventoryReport(payload);
+    result = await withAiUsage({ supabase, ws, brandId: brandId, agent: "inventory" }, () => writeInventoryReport(payload));
   } catch (err) {
     console.error("[inventory ai]", err);
     throw new ServiceError(describeClaudeError(err));

@@ -1617,6 +1617,234 @@ export type Database = {
         };
         Relationships: [];
       };
+      brand_members: {
+        Row: {
+          brand_id: string;
+          organization_id: string;
+          user_id: string;
+          email: string | null;
+          role: "client_admin" | "client_viewer";
+          added_by: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: { role?: "client_admin" | "client_viewer" };
+        Relationships: [];
+      };
+      brand_invites: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          email: string;
+          role: "client_admin" | "client_viewer";
+          invited_by: string | null;
+          accepted_by: string | null;
+          accepted_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          email: string;
+          role?: "client_admin" | "client_viewer";
+          invited_by: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      uploaded_files: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          file_name: string;
+          storage_path: string;
+          mime_type: string | null;
+          size_bytes: number;
+          category: string;
+          note: string | null;
+          uploaded_side: "agency" | "client";
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          brand_id: string;
+          file_name: string;
+          storage_path: string;
+          mime_type?: string | null;
+          size_bytes: number;
+          category?: string;
+          note?: string | null;
+          uploaded_side: "agency" | "client";
+          uploaded_by: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      client_requests: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          title: string;
+          details: string | null;
+          category: string;
+          status: "open" | "in_progress" | "done" | "declined";
+          response: string | null;
+          created_by: string | null;
+          resolved_at: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          title: string;
+          details?: string | null;
+          category?: string;
+          created_by: string;
+        };
+        Update: {
+          status?: "open" | "in_progress" | "done" | "declined";
+          response?: string | null;
+          updated_at?: string;
+          resolved_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_requests_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      approvals: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          title: string;
+          kind: string;
+          content: string | null;
+          file_id: string | null;
+          status: "pending" | "approved" | "changes_requested" | "withdrawn";
+          client_comment: string | null;
+          requested_by: string | null;
+          decided_by: string | null;
+          decided_at: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          title: string;
+          kind?: string;
+          content?: string | null;
+          file_id?: string | null;
+          requested_by: string;
+        };
+        Update: {
+          title?: string;
+          content?: string | null;
+          status?: "pending" | "approved" | "changes_requested" | "withdrawn";
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "approvals_brand_id_organization_id_fkey";
+            columns: ["brand_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "brands";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "approvals_file_id_fkey";
+            columns: ["file_id"];
+            isOneToOne: false;
+            referencedRelation: "uploaded_files";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      subscriptions: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          plan_name: string;
+          services: string[];
+          monthly_fee: number;
+          currency: string;
+          billing_cycle: "monthly" | "quarterly" | "yearly";
+          status: "trial" | "active" | "paused" | "cancelled";
+          started_on: string;
+          renews_on: string | null;
+          ai_budget_usd: number | null;
+          notes: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          plan_name: string;
+          services?: string[];
+          monthly_fee?: number;
+          billing_cycle?: "monthly" | "quarterly" | "yearly";
+          status?: "trial" | "active" | "paused" | "cancelled";
+          started_on?: string;
+          renews_on?: string | null;
+          ai_budget_usd?: number | null;
+          notes?: string | null;
+          created_by: string;
+        };
+        Update: {
+          plan_name?: string;
+          services?: string[];
+          monthly_fee?: number;
+          billing_cycle?: "monthly" | "quarterly" | "yearly";
+          status?: "trial" | "active" | "paused" | "cancelled";
+          started_on?: string;
+          renews_on?: string | null;
+          ai_budget_usd?: number | null;
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      usage_logs: {
+        Row: {
+          id: number;
+          organization_id: string;
+          brand_id: string | null;
+          agent: string;
+          model: string;
+          input_tokens: number;
+          output_tokens: number;
+          cache_read_tokens: number;
+          cache_write_tokens: number;
+          web_searches: number;
+          cost_usd: number;
+          user_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          brand_id?: string | null;
+          agent: string;
+          model: string;
+          input_tokens?: number;
+          output_tokens?: number;
+          cache_read_tokens?: number;
+          cache_write_tokens?: number;
+          web_searches?: number;
+          cost_usd?: number;
+          user_id: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
       activity_log: {
         Row: {
           id: number;
@@ -1645,6 +1873,21 @@ export type Database = {
       create_organization: { Args: { org_name: string }; Returns: string };
       list_product_categories: { Args: Record<PropertyKey, never>; Returns: { category: string }[] };
       is_org_member: { Args: { org: string }; Returns: boolean };
+      accept_brand_invites: { Args: Record<PropertyKey, never>; Returns: number };
+      decide_approval: { Args: { approval: string; decision: string; comment: string | null }; Returns: undefined };
+      client_brands: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          name: string;
+          category: string;
+          website_url: string | null;
+          country: string;
+          onboarding_status: string;
+          agency_name: string;
+          role: "client_admin" | "client_viewer";
+        }[];
+      };
     };
     Enums: {
       org_role: "owner" | "admin" | "member" | "viewer";

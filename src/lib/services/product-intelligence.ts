@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiUsage } from "@/lib/ai/usage";
 import { createHash } from "node:crypto";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
@@ -215,7 +216,7 @@ export async function runIntelligenceAiStep(supabase: ServerSupabase, ws: Worksp
     const batch = toAsk.slice(0, INTELLIGENCE_AI_BATCH_SIZE);
     if (batch.length) {
       try {
-        const { model, insights } = await categoriseBatch(
+        const { model, insights } = await withAiUsage({ supabase, ws, brandId: run.brand_id, agent: "product-intelligence" }, () => categoriseBatch(
           { name: brand.name, category: brand.category },
           batch.map((p) => {
             const details = p.attributes as unknown as ProductDetails;
@@ -226,7 +227,7 @@ export async function runIntelligenceAiStep(supabase: ServerSupabase, ws: Worksp
               product: aiInputFor(details),
             };
           }),
-        );
+        ));
         const bySku = new Map(insights.map((i) => [i.sku, i]));
         await Promise.all(
           batch.map(async (p) => {
@@ -291,12 +292,12 @@ export async function runIntelligenceAiStep(supabase: ServerSupabase, ws: Worksp
     .map((n) => ({ sku: n.sku, type: n.ai.product_type, priority: n.ai.priority, readiness: n.readiness, note: n.ai.opportunity }));
 
   try {
-    const { model, insights } = await summariseCatalogue({
+    const { model, insights } = await withAiUsage({ supabase, ws, brandId: run.brand_id, agent: "product-intelligence" }, () => summariseCatalogue({
       brand: { name: brand.name, category: brand.category, website: brand.website_url },
       summary: run.summary as unknown as CatalogueSummary,
       marketplaceCategories: [...categoryCounts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 25),
       skuNotes,
-    });
+    }));
     const { error: saveError } = await supabase
       .from("product_intelligence_runs")
       .update({ status: "completed", insights: insights as unknown as Json, ai_model: model, ai_error: null, completed_at: new Date().toISOString() })

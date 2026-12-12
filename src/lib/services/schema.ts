@@ -49,6 +49,12 @@ const PROBES = [
     table: "brand_marketplace_accounts",
     columns: "id",
   },
+  {
+    migration: "20261212300000_client_portal.sql",
+    editorFile: "2026-12-12-client-portal-4-steps.sql",
+    table: "usage_logs",
+    columns: "id",
+  },
 ] as const;
 
 export type MissingMigration = { migration: string; editorFile: string | null };

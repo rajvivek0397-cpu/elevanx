@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiUsage } from "@/lib/ai/usage";
 import { createHash } from "node:crypto";
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -363,7 +364,7 @@ export async function generateClientRequest(supabase: ServerSupabase, ws: Worksp
 
   let result: Awaited<ReturnType<typeof writeClientRequest>>;
   try {
-    result = await writeClientRequest(requestPayload(loaded.inputs, loaded.checklist));
+    result = await withAiUsage({ supabase, ws, brandId: brandId, agent: "client-onboarding" }, () => writeClientRequest(requestPayload(loaded.inputs, loaded.checklist)));
   } catch (err) {
     console.error("[onboarding ai]", err);
     throw new ServiceError(describeClaudeError(err));
