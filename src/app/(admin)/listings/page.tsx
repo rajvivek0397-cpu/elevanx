@@ -4,6 +4,7 @@ import { CheckCircle2, FileSearch, FileSpreadsheet, PenLine, Sparkles } from "lu
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UploadDataButton } from "@/components/uploads/upload-data-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -29,6 +30,7 @@ export default async function ListingsPage() {
         eyebrow="AI agent"
         title="Listings & content"
         description="Marketplace-ready titles, bullet points, descriptions, keywords and A+ briefs for every SKU, written by AI and approved by your team."
+        actions={<UploadDataButton agent="listings" />}
       />
 
       <ol className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

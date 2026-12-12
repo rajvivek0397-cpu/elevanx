@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Building2, Info } from "lucide-react";
+import { ArrowLeft, Building2, Info, Upload } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -162,9 +162,16 @@ export default async function BrandAdsPage({ params }: { params: Promise<{ brand
         title={brand.name}
         description={`Target ACoS ${target}% · scale when ACoS is at most ${Math.round(target * SCALE_ACOS_SHARE * 10) / 10}% with ${settings.scaleMinOrders}+ orders · negate after ${settings.negateMinClicks} clicks or ${rs(settings.negateMinSpend)} with no order`}
         actions={
-          <ButtonLink href={`/brands/${brand.id}`} variant="secondary">
-            <Building2 className="size-4" aria-hidden /> Brand
-          </ButtonLink>
+          <>
+            {ws.canWrite ? (
+              <ButtonLink href="#upload">
+                <Upload className="size-4" aria-hidden /> Upload data
+              </ButtonLink>
+            ) : null}
+            <ButtonLink href={`/brands/${brand.id}`} variant="secondary">
+              <Building2 className="size-4" aria-hidden /> Brand
+            </ButtonLink>
+          </>
         }
       >
         <HeroStats
@@ -443,7 +450,7 @@ export default async function BrandAdsPage({ params }: { params: Promise<{ brand
       </Card>
 
       {ws.canWrite ? (
-        <Card className="mb-6">
+        <Card id="upload" className="mb-6 scroll-mt-6">
           <CardHeader title="Upload an ad report" description="Excel or CSV. ElevanX guesses the marketplace and report type; check both before saving." />
           <CardBody>
             <AdsUploader brandId={brand.id} />

@@ -61,9 +61,12 @@ export default async function BrandOnboardingPage({ params }: { params: Promise<
         title={brand.name}
         description={`${brand.category}${inputs.targetMarketplaces.length ? ` · ${inputs.targetMarketplaces.map((m) => MARKETPLACE_LABELS[m]).join(", ")}` : ""}`}
         actions={
-          <ButtonLink href={`/brands/${brand.id}`} variant="secondary">
-            Brand profile
-          </ButtonLink>
+          <>
+            <ButtonLink href={`/uploads/${brand.id}`}>Data uploads</ButtonLink>
+            <ButtonLink href={`/brands/${brand.id}`} variant="secondary">
+              Brand profile
+            </ButtonLink>
+          </>
         }
       >
         <HeroStats

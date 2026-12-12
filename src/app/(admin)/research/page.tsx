@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UploadDataButton } from "@/components/uploads/upload-data-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ export default async function ResearchPage() {
         eyebrow="AI agent"
         title="Market research"
         description="Category demand and competing listings for a brand's target marketplaces: landscape summary, competitor shortlist and opportunity notes."
+        actions={<UploadDataButton agent="research" />}
       />
 
       <ol className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

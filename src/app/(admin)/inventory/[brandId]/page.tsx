@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Building2, TrendingDown, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, TrendingDown, TrendingUp, Upload } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -116,9 +116,16 @@ export default async function BrandInventoryPage({ params }: { params: Promise<{
             : `Lead time ${settings.leadTimeDays} days · safety stock ${settings.safetyDays} days`
         }
         actions={
-          <ButtonLink href={`/brands/${brand.id}`} variant="secondary">
-            <Building2 className="size-4" aria-hidden /> Brand
-          </ButtonLink>
+          <>
+            {ws.canWrite ? (
+              <ButtonLink href="#upload">
+                <Upload className="size-4" aria-hidden /> Upload data
+              </ButtonLink>
+            ) : null}
+            <ButtonLink href={`/brands/${brand.id}`} variant="secondary">
+              <Building2 className="size-4" aria-hidden /> Brand
+            </ButtonLink>
+          </>
         }
       >
         <HeroStats
@@ -437,7 +444,7 @@ export default async function BrandInventoryPage({ params }: { params: Promise<{
       </Card>
 
       {ws.canWrite ? (
-        <Card className="mb-6">
+        <Card id="upload" className="mb-6 scroll-mt-6">
           <CardHeader title="Upload a stock report or sales history" description="Excel or CSV. ElevanX guesses what the file is; check the two choices before saving." />
           <CardBody>
             <InventoryUploader brandId={brand.id} />

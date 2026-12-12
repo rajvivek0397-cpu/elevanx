@@ -4,6 +4,7 @@ import { Building2, FileSpreadsheet, ListChecks, Sparkles, Upload } from "lucide
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UploadDataButton } from "@/components/uploads/upload-data-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { RunStatusBadge, ScorePill } from "@/components/intelligence/score";
 import { requireWorkspace } from "@/lib/auth/session";
@@ -37,11 +38,14 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
         title="Product intelligence"
         description="Upload a brand's SKU sheet to find missing details, listing problems and the biggest opportunities across its catalogue."
         actions={
-          ws.canWrite && brands.length ? (
-            <ButtonLink href={brandFilter ? `/intelligence/new?brand=${brandFilter}` : "/intelligence/new"}>
-              <Upload className="size-4" aria-hidden /> New analysis
-            </ButtonLink>
-          ) : null
+          <>
+            <UploadDataButton agent="intelligence" brandId={brandFilter || undefined} />
+            {ws.canWrite && brands.length ? (
+              <ButtonLink href={brandFilter ? `/intelligence/new?brand=${brandFilter}` : "/intelligence/new"}>
+                <Upload className="size-4" aria-hidden /> New analysis
+              </ButtonLink>
+            ) : null}
+          </>
         }
       />
 
