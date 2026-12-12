@@ -9,10 +9,11 @@ import { Input, Select } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { PageHeader } from "@/components/ui/page-header";
 import { OnboardingBadge } from "@/components/status-badges";
+import { DeleteBrandButton } from "@/components/brands/delete-brand-button";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { listBrands } from "@/lib/services/brands";
-import { countryName, ONBOARDING_STATUSES, PENDING_ONBOARDING } from "@/lib/domain/constants";
+import { canDeleteBrands, countryName, ONBOARDING_STATUSES, PENDING_ONBOARDING } from "@/lib/domain/constants";
 import { formatDate, hostnameOf } from "@/lib/domain/format";
 import { onboardingStatusSchema } from "@/lib/validation/brand";
 import type { Enums } from "@/types/database";
@@ -30,6 +31,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
   const ws = await requireWorkspace();
   const brands = await listBrands(await createClient(), ws, { q: q || undefined, statuses });
   const filtered = Boolean(q || statuses);
+  const canDelete = canDeleteBrands(ws.role);
 
   return (
     <>
@@ -93,6 +95,11 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
                     <th scope="col" className="px-5 py-3 font-semibold">Contact</th>
                     <th scope="col" className="px-5 py-3 font-semibold">Status</th>
                     <th scope="col" className="px-5 py-3 font-semibold">Added</th>
+                    {canDelete ? (
+                      <th scope="col" className="w-12 px-3 py-3">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -119,6 +126,11 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
                         <OnboardingBadge status={b.onboarding_status} />
                       </td>
                       <td className="px-5 py-4 text-muted">{formatDate(b.created_at)}</td>
+                      {canDelete ? (
+                        <td className="px-3 py-4 text-right">
+                          <DeleteBrandButton brandId={b.id} brandName={b.name} compact />
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
@@ -127,8 +139,8 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
             {/* Mobile list */}
             <ul className="divide-y divide-line md:hidden">
               {brands.map((b) => (
-                <li key={b.id}>
-                  <Link href={`/brands/${b.id}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                <li key={b.id} className="flex items-center gap-1 pr-2">
+                  <Link href={`/brands/${b.id}`} className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-navy-900">{b.name}</p>
                       <p className="truncate text-xs text-muted">
@@ -137,6 +149,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
                     </div>
                     <OnboardingBadge status={b.onboarding_status} />
                   </Link>
+                  {canDelete ? <DeleteBrandButton brandId={b.id} brandName={b.name} compact /> : null}
                 </li>
               ))}
             </ul>

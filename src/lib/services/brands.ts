@@ -3,7 +3,8 @@ import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
 import type { BrandInput } from "@/lib/validation/brand";
 import type { Enums, Tables } from "@/types/database";
-import { ServiceError, toServiceError } from "./errors";
+import { ServiceError, isSchemaError, toServiceError } from "./errors";
+import { FILES_BUCKET } from "./client-collab";
 
 export type Brand = Tables<"brands">;
 
@@ -59,7 +60,7 @@ export async function getBrand(supabase: ServerSupabase, ws: Workspace, id: stri
 
 export async function getBrandSummary(supabase: ServerSupabase, ws: Workspace, brandId: string) {
   const org = ws.organization.id;
-  const [products, audits, auditTotal, taskTotal, openTasks] = await Promise.all([
+  const [products, audits, openTasks] = await Promise.all([
     supabase.from("products").select("id", { count: "exact", head: true }).eq("organization_id", org).eq("brand_id", brandId),
     supabase
       .from("audit_jobs")
@@ -68,8 +69,6 @@ export async function getBrandSummary(supabase: ServerSupabase, ws: Workspace, b
       .eq("brand_id", brandId)
       .order("created_at", { ascending: false })
       .limit(5),
-    supabase.from("audit_jobs").select("id", { count: "exact", head: true }).eq("organization_id", org).eq("brand_id", brandId),
-    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("organization_id", org).eq("brand_id", brandId),
     supabase
       .from("tasks")
       .select("id", { count: "exact", head: true })
@@ -77,12 +76,10 @@ export async function getBrandSummary(supabase: ServerSupabase, ws: Workspace, b
       .eq("brand_id", brandId)
       .neq("status", "done"),
   ]);
-  for (const r of [products, audits, auditTotal, taskTotal, openTasks]) if (r.error) throw toServiceError(r.error, "load the brand summary");
+  for (const r of [products, audits, openTasks]) if (r.error) throw toServiceError(r.error, "load the brand summary");
   return {
     productCount: products.count ?? 0,
     audits: audits.data ?? [],
-    auditCount: auditTotal.count ?? 0,
-    taskCount: taskTotal.count ?? 0,
     openTaskCount: openTasks.count ?? 0,
   };
 }
@@ -126,22 +123,50 @@ export async function updateBrandStatus(
   return data;
 }
 
+export type BrandDeletePreview = { products: number; audits: number; tasks: number; files: number; clientUsers: number };
+
+/** Counts the main things that are removed along with a brand, for the confirm dialog. */
+export async function getBrandDeletePreview(supabase: ServerSupabase, ws: Workspace, brandId: string): Promise<BrandDeletePreview> {
+  const org = ws.organization.id;
+  const count = (table: "products" | "audit_jobs" | "tasks" | "uploaded_files" | "brand_members") =>
+    supabase.from(table).select("brand_id", { count: "exact", head: true }).eq("organization_id", org).eq("brand_id", brandId);
+  const results = await Promise.all([count("products"), count("audit_jobs"), count("tasks"), count("uploaded_files"), count("brand_members")]);
+  // Tables from a migration that isn't applied yet just count as empty.
+  for (const r of results) if (r.error && !isSchemaError(r.error)) throw toServiceError(r.error, "check what is linked to the brand");
+  const [products, audits, tasks, files, clientUsers] = results.map((r) => r.count ?? 0);
+  return { products, audits, tasks, files, clientUsers };
+}
+
 /**
- * Deletes a brand. The database removes its products, CSV import history,
- * audits and tasks with it (ON DELETE CASCADE). RLS only lets owners and
- * admins delete brands; a blocked delete matches no row, so it reads as
- * "not found" here.
+ * Deletes a brand. The database removes everything that belongs to it
+ * (products, audits, tasks, agent reports and uploads, client access,
+ * uploaded file records...) through ON DELETE CASCADE. Here we also remove
+ * the uploaded files themselves from storage, and unlink any sales prospect
+ * that was converted into this brand. RLS only lets owners and admins delete
+ * brands; a blocked delete matches no row, so it reads as "not found".
  */
 export async function deleteBrand(supabase: ServerSupabase, ws: Workspace, id: string) {
-  const { data, error } = await supabase
-    .from("brands")
-    .delete()
-    .eq("organization_id", ws.organization.id)
-    .eq("id", id)
-    .select("id, name")
-    .maybeSingle();
+  const org = ws.organization.id;
+  const { data: brand, error: loadError } = await supabase.from("brands").select("id, name").eq("organization_id", org).eq("id", id).maybeSingle();
+  if (loadError) throw toServiceError(loadError, "load the brand");
+  if (!brand) throw new ServiceError("Brand not found.");
+
+  // Storage files must go first: the storage delete policy checks the brand still exists.
+  const { data: files, error: filesError } = await supabase.from("uploaded_files").select("storage_path").eq("organization_id", org).eq("brand_id", id);
+  if (filesError && !isSchemaError(filesError)) throw toServiceError(filesError, "load the brand's files");
+  const paths = (files ?? []).map((f) => f.storage_path);
+  for (let i = 0; i < paths.length; i += 100) {
+    const removed = await supabase.storage.from(FILES_BUCKET).remove(paths.slice(i, i + 100));
+    if (removed.error) console.error("[delete brand files]", removed.error.message);
+  }
+
+  const { data, error } = await supabase.from("brands").delete().eq("organization_id", org).eq("id", id).select("id, name").maybeSingle();
   if (error) throw toServiceError(error, "delete the brand");
-  if (!data) throw new ServiceError("Brand not found, or you don't have permission to delete it.");
+  if (!data) throw new ServiceError("You don't have permission to delete this brand.");
+
+  // sales_prospects.brand_id has no foreign key, so clear it by hand. Lets the prospect be added again.
+  const unlink = await supabase.from("sales_prospects").update({ brand_id: null }).eq("organization_id", org).eq("brand_id", id);
+  if (unlink.error) console.error("[delete brand] unlink prospect", unlink.error.message);
   return data;
 }
 
