@@ -14,6 +14,7 @@ import { getCommandCentre, listOrgApprovals, listOrgRequests } from "@/lib/servi
 import { formatUsd } from "@/lib/domain/ai-usage";
 import { formatDateTime, formatINR, formatNumber } from "@/lib/domain/format";
 import type { Enums } from "@/types/database";
+import { HIGH_CUSTOMER_RETURN_PCT, HIGH_RTO_PCT } from "@/lib/domain/returns";
 
 export const metadata: Metadata = { title: "Command centre" };
 
@@ -40,7 +41,7 @@ export default async function CommandCentrePage() {
       <PageHeader
         eyebrow="Agency command centre"
         title="All clients at a glance"
-        description="Plans, client logins, open requests, approvals waiting on clients and AI spend for every brand."
+        description="Plans, client logins, open requests, approvals waiting on clients, returns and RTO, and AI spend for every brand."
         actions={
           <ButtonLink href="/clients/ai-costs" variant="secondary">
             <Bot className="size-4" aria-hidden /> AI costs
@@ -71,6 +72,7 @@ export default async function CommandCentrePage() {
                   <th className="px-5 py-3 text-center">Requests</th>
                   <th className="px-5 py-3 text-center">Approvals</th>
                   <th className="px-5 py-3 text-center">Tasks</th>
+                  <th className="px-5 py-3 text-right">Returns / RTO</th>
                   <th className="px-5 py-3 text-right">AI this month</th>
                 </tr>
               </thead>
@@ -96,6 +98,17 @@ export default async function CommandCentrePage() {
                       <td className="px-5 py-3 text-center tabular-nums">{b.openRequests ? <Badge tone="orange">{b.openRequests}</Badge> : "0"}</td>
                       <td className="px-5 py-3 text-center tabular-nums">{b.pendingApprovals ? <Badge tone="amber">{b.pendingApprovals}</Badge> : "0"}</td>
                       <td className="px-5 py-3 text-center tabular-nums">{b.openTasks}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">
+                        {b.returns && b.returns.shipped ? (
+                          <Link href={`/returns/${b.id}`} className="hover:text-brand-600" title="Customer return rate / RTO rate">
+                            <span className={(b.returns.customerReturnRatePct ?? 0) >= HIGH_CUSTOMER_RETURN_PCT ? "font-semibold text-red-700" : ""}>{b.returns.customerReturnRatePct ?? 0}%</span>
+                            {" / "}
+                            <span className={(b.returns.rtoRatePct ?? 0) >= HIGH_RTO_PCT ? "font-semibold text-red-700" : ""}>{b.returns.rtoRatePct ?? 0}%</span>
+                          </Link>
+                        ) : (
+                          <span className="text-muted">–</span>
+                        )}
+                      </td>
                       <td className="px-5 py-3 text-right tabular-nums">
                         {over ? <Badge tone="red">{formatUsd(b.aiSpendUsd)}</Badge> : formatUsd(b.aiSpendUsd)}
                         {b.plan?.aiBudgetUsd != null ? <span className="block text-xs text-muted">of {formatUsd(b.plan.aiBudgetUsd)}</span> : null}

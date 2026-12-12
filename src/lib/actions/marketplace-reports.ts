@@ -28,6 +28,7 @@ export async function importListingsAction(input: unknown): Promise<ActionResult
     });
     revalidatePath("/audits/marketplace", "layout");
     revalidatePath("/performance", "layout");
+    revalidatePath("/returns", "layout");
     return { ok: true, data: result };
   });
 }
@@ -45,6 +46,7 @@ export async function importSalesReportAction(input: unknown): Promise<ActionRes
     });
     revalidatePath("/audits/marketplace", "layout");
     revalidatePath("/performance", "layout");
+    revalidatePath("/returns", "layout");
     return { ok: true, data: result };
   });
 }
@@ -56,6 +58,7 @@ export async function deleteMarketplaceUploadAction(id: string): Promise<ActionR
     await deleteMarketplaceUpload(supabase, ws, parsed.data);
     revalidatePath("/audits/marketplace", "layout");
     revalidatePath("/performance", "layout");
+    revalidatePath("/returns", "layout");
     return { ok: true, message: "Report removed." };
   });
 }

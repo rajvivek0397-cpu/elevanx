@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Bot, Boxes, ClipboardCheck, Gauge, Image as ImageIcon, Building2, FileSearch, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Package, PenLine, ScanSearch, Telescope, TrendingUp, Handshake, X } from "lucide-react";
+import { Bot, Boxes, ClipboardCheck, Gauge, Image as ImageIcon, Building2, FileSearch, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Package, PackageX, PenLine, ScanSearch, Telescope, TrendingUp, Handshake, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { signOut } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
@@ -41,6 +41,7 @@ const NAV: NavSection[] = [
       { href: "/inventory", label: "Inventory & warehouse", icon: Boxes },
       { href: "/ads", label: "Ads & performance", icon: Megaphone },
       { href: "/performance", label: "Marketplace performance", icon: TrendingUp },
+      { href: "/returns", label: "Returns & RTO", icon: PackageX },
       { href: "/agents", label: "AI agents", icon: Bot },
     ],
   },

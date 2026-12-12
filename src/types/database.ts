@@ -872,7 +872,7 @@ export type Database = {
           organization_id: string;
           brand_id: string;
           marketplace: "amazon" | "flipkart";
-          kind: "listings" | "sales";
+          kind: "listings" | "sales" | "returns";
           file_name: string;
           row_count: number;
           sku_count: number;
@@ -887,7 +887,7 @@ export type Database = {
           organization_id: string;
           brand_id: string;
           marketplace: "amazon" | "flipkart";
-          kind: "listings" | "sales";
+          kind: "listings" | "sales" | "returns";
           file_name: string;
           row_count: number;
           sku_count: number;
@@ -1867,13 +1867,193 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      orders: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          marketplace_order_id: string;
+          order_date: string | null;
+          order_status: string | null;
+          payment_method: "cod" | "prepaid" | "unknown";
+          fulfilment_channel: string | null;
+          courier_partner: string | null;
+          customer_pincode: string | null;
+          customer_city: string | null;
+          customer_state: string | null;
+          order_value: number | string | null;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          marketplace_order_id: string;
+          order_date?: string | null;
+          order_status?: string | null;
+          payment_method?: "cod" | "prepaid" | "unknown";
+          fulfilment_channel?: string | null;
+          courier_partner?: string | null;
+          customer_pincode?: string | null;
+          customer_city?: string | null;
+          customer_state?: string | null;
+          order_value?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          upload_id?: string;
+          order_date?: string | null;
+          order_status?: string | null;
+          payment_method?: "cod" | "prepaid" | "unknown";
+          fulfilment_channel?: string | null;
+          courier_partner?: string | null;
+          customer_pincode?: string | null;
+          customer_city?: string | null;
+          customer_state?: string | null;
+          order_value?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      order_items: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          order_id: string;
+          product_id: string | null;
+          sku: string;
+          quantity: number;
+          item_value: number | string | null;
+          item_status: "pending" | "shipped" | "delivered" | "cancelled" | "returned" | "rto";
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          organization_id: string;
+          brand_id: string;
+          order_id: string;
+          product_id?: string | null;
+          sku: string;
+          quantity: number;
+          item_value?: number | null;
+          item_status?: "pending" | "shipped" | "delivered" | "cancelled" | "returned" | "rto";
+          updated_at?: string;
+        };
+        Update: {
+          quantity?: number;
+          item_value?: number | null;
+          item_status?: "pending" | "shipped" | "delivered" | "cancelled" | "returned" | "rto";
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      returns: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          order_id: string | null;
+          marketplace_order_id: string;
+          marketplace_return_id: string | null;
+          product_id: string | null;
+          sku: string;
+          return_type: "customer_return" | "rto";
+          return_reason: string | null;
+          reason_category: string;
+          quantity: number;
+          order_value: number | string | null;
+          return_status: "requested" | "in_transit" | "received" | "closed";
+          payment_method: "cod" | "prepaid" | "unknown";
+          courier_partner: string | null;
+          customer_pincode: string | null;
+          return_date: string | null;
+          source: "returns_report" | "orders_report";
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          organization_id: string;
+          brand_id: string;
+          upload_id: string;
+          marketplace: "amazon" | "flipkart";
+          order_id?: string | null;
+          marketplace_order_id: string;
+          marketplace_return_id?: string | null;
+          product_id?: string | null;
+          sku: string;
+          return_type: "customer_return" | "rto";
+          return_reason?: string | null;
+          reason_category?: string;
+          quantity: number;
+          order_value?: number | null;
+          return_status?: "requested" | "in_transit" | "received" | "closed";
+          payment_method?: "cod" | "prepaid" | "unknown";
+          courier_partner?: string | null;
+          customer_pincode?: string | null;
+          return_date?: string | null;
+          source: "returns_report" | "orders_report";
+          updated_at?: string;
+        };
+        Update: {
+          upload_id?: string;
+          order_id?: string | null;
+          return_type?: "customer_return" | "rto";
+          return_reason?: string | null;
+          reason_category?: string;
+          quantity?: number;
+          order_value?: number | null;
+          return_status?: "requested" | "in_transit" | "received" | "closed";
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      returns_reports: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          report: Json;
+          inputs_hash: string;
+          ai_model?: string | null;
+          created_by: string;
+        };
+        Update: { report?: Json; inputs_hash?: string; ai_model?: string | null; created_by?: string | null; updated_at?: string };
+        Relationships: [];
+      };
     };
-    Views: { [_ in never]: never };
+    Views: {
+      returns_brand_summary: {
+        Row: {
+          brand_id: string;
+          organization_id: string;
+          shipped_units: number;
+          customer_return_units: number;
+          rto_units: number;
+          returned_value: number | string;
+          first_order: string | null;
+          last_order: string | null;
+        };
+        Relationships: [];
+      };
+    };
     Functions: {
       create_organization: { Args: { org_name: string }; Returns: string };
       list_product_categories: { Args: Record<PropertyKey, never>; Returns: { category: string }[] };
       is_org_member: { Args: { org: string }; Returns: boolean };
       accept_brand_invites: { Args: Record<PropertyKey, never>; Returns: number };
+      link_brand_returns: { Args: { brand: string }; Returns: number };
       decide_approval: { Args: { approval: string; decision: string; comment: string | null }; Returns: undefined };
       client_brands: {
         Args: Record<PropertyKey, never>;

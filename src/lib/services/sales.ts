@@ -2,7 +2,7 @@ import "server-only";
 import { withAiUsage } from "@/lib/ai/usage";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
-import type { Json, Tables } from "@/types/database";
+import type { Database, Json, Tables } from "@/types/database";
 import { ServiceError, toServiceError } from "./errors";
 import { createBrand } from "./brands";
 import { collectSiteEvidence } from "@/lib/audit-engine/collect";
@@ -315,7 +315,7 @@ export async function markNoWebsite(supabase: ServerSupabase, ws: Workspace, id:
  * Runs after the response is sent. Never throws.
  */
 export async function runProspectAudit(supabase: ServerSupabase, ws: Workspace, id: string, config: AuditEngineConfig | null) {
-  const done = (fields: Parameters<ReturnType<ServerSupabase["from"]>["update"]>[0]) =>
+  const done = (fields: Database["public"]["Tables"]["sales_prospects"]["Update"]) =>
     supabase
       .from("sales_prospects")
       .update({ ...(fields as object), audit_completed_at: new Date().toISOString(), updated_at: new Date().toISOString() })

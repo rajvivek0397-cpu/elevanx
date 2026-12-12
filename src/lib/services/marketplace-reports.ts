@@ -7,6 +7,7 @@ import { analyseMarketplaceLeakage, type CatalogueItem, type LeakageListing, typ
 import type { MarketplaceLeakage } from "@/lib/validation/marketplace-leakage";
 import type { ImportListingsInput, ImportSalesReportInput } from "@/lib/validation/marketplace-report";
 import { isSchemaError, ServiceError, toServiceError } from "./errors";
+import { linkBrandReturns, saveOrderLines, type OrdersSaved } from "./returns";
 
 /** PostgREST returns at most 1,000 rows per request, so bigger reads are paged. */
 const PAGE = 1000;
@@ -44,7 +45,7 @@ export async function listMarketplaceBrands(supabase: ServerSupabase, ws: Worksp
 // Uploads
 // ---------------------------------------------------------------------------
 
-async function insertInChunks<T>(rows: T[], insert: (chunk: T[]) => PromiseLike<{ error: import("@supabase/supabase-js").PostgrestError | null }>, context: string) {
+export async function insertInChunks<T>(rows: T[], insert: (chunk: T[]) => PromiseLike<{ error: import("@supabase/supabase-js").PostgrestError | null }>, context: string) {
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await insert(rows.slice(i, i + 500));
     if (error) throw toServiceError(error, context);
@@ -52,7 +53,7 @@ async function insertInChunks<T>(rows: T[], insert: (chunk: T[]) => PromiseLike<
 }
 
 /** Creates the upload row, adds its lines, then removes the older report of the same marketplace and kind. */
-async function saveUpload(
+export async function saveUpload(
   supabase: ServerSupabase,
   ws: Workspace,
   input: {
@@ -111,12 +112,16 @@ async function saveUpload(
     query = query.lte("period_start", input.period_end).gte("period_end", input.period_start);
     query = (input.daily_rows ?? 0) > 0 ? query.gt("daily_rows", 0) : query.eq("daily_rows", 0);
   }
+  // Returns reports are kept as history too: a new one replaces only older ones with overlapping dates.
+  if (input.kind === "returns" && input.period_start && input.period_end) {
+    query = query.lte("period_start", input.period_end).gte("period_end", input.period_start);
+  }
   const { data: old, error: delError } = await query.select("id");
   if (delError) throw toServiceError(delError, "replace the older report");
   return old.length;
 }
 
-export type MarketplaceImportResult = { lines: number; replaced: number };
+export type MarketplaceImportResult = { lines: number; replaced: number; orders?: OrdersSaved | null };
 
 export async function importListings(supabase: ServerSupabase, ws: Workspace, input: ImportListingsInput): Promise<MarketplaceImportResult> {
   await requireBrand(supabase, ws, input.brand_id);
@@ -141,6 +146,7 @@ export async function importSalesReport(supabase: ServerSupabase, ws: Workspace,
   const org = ws.organization.id;
   const lines = input.lines.map((l) => ({ ...l, sku: normalizeSku(l.sku), listing_id: l.listing_id?.toUpperCase() || null }));
   const daily = input.daily.map((d) => ({ ...d, sku: normalizeSku(d.sku) }));
+  let ordersSaved: OrdersSaved | null = null;
   const replaced = await saveUpload(
     supabase,
     ws,
@@ -159,9 +165,12 @@ export async function importSalesReport(supabase: ServerSupabase, ws: Workspace,
       const own = { organization_id: org, brand_id: input.brand_id, upload_id: uploadId, marketplace: input.marketplace };
       await insertInChunks(lines, (chunk) => supabase.from("marketplace_sales").insert(chunk.map((l) => ({ ...l, ...own }))), "save the sales lines");
       await insertInChunks(daily, (chunk) => supabase.from("marketplace_sales_daily").insert(chunk.map((d) => ({ ...d, ...own }))), "save the day-by-day sales");
+      // Order-level lines also feed the Returns & RTO agent, so nothing is uploaded twice.
+      if (input.orders.length) ordersSaved = await saveOrderLines(supabase, ws, { brandId: input.brand_id, marketplace: input.marketplace, uploadId, lines: input.orders });
     },
   );
-  return { lines: lines.length, replaced };
+  if (ordersSaved) await linkBrandReturns(supabase, input.brand_id);
+  return { lines: lines.length, replaced, orders: ordersSaved };
 }
 
 export async function deleteMarketplaceUpload(supabase: ServerSupabase, ws: Workspace, id: string) {

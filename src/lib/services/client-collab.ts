@@ -294,6 +294,10 @@ export async function getCommandCentre(supabase: ServerSupabase, ws: Workspace) 
     supabase.from("tasks").select("brand_id").eq("organization_id", org).neq("status", "done").limit(5000),
     supabase.from("usage_logs").select("brand_id, cost_usd").eq("organization_id", org).gte("created_at", monthStart()).limit(50_000),
   ]);
+  // Returns & RTO numbers are optional: an older database without that update still shows the rest.
+  const returnsSummary = await supabase.from("returns_brand_summary").select("brand_id, shipped_units, customer_return_units, rto_units").eq("organization_id", org).limit(1000);
+  if (returnsSummary.error && !isSchemaError(returnsSummary.error)) throw toServiceError(returnsSummary.error, "load the returns summary");
+  const returnsBy = new Map((returnsSummary.data ?? []).map((r) => [r.brand_id, r]));
   for (const r of [brands, subs, members, invites, requests, approvals, tasks, usage]) {
     if (r.error) {
       if (isSchemaError(r.error)) return null;
@@ -329,6 +333,13 @@ export async function getCommandCentre(supabase: ServerSupabase, ws: Workspace) 
       pendingApprovals: approvalCount.get(b.id) ?? 0,
       openTasks: taskCount.get(b.id) ?? 0,
       aiSpendUsd: spend.get(b.id) ?? 0,
+      returns: (() => {
+        const r = returnsBy.get(b.id);
+        if (!r) return null;
+        const shipped = Number(r.shipped_units);
+        const rate = (n: number) => (shipped > 0 ? Math.round((n / shipped) * 1000) / 10 : null);
+        return { shipped, customerReturnRatePct: rate(Number(r.customer_return_units)), rtoRatePct: rate(Number(r.rto_units)) };
+      })(),
     };
   });
   return {

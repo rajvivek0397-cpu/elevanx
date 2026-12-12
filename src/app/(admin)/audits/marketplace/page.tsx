@@ -25,6 +25,8 @@ const REPORT_LABEL: Record<string, string> = {
   "amazon:sales": "Amazon sales",
   "flipkart:listings": "Flipkart listings",
   "flipkart:sales": "Flipkart sales",
+  "amazon:returns": "Amazon returns",
+  "flipkart:returns": "Flipkart returns",
 };
 
 export default async function MarketplaceReportsPage() {

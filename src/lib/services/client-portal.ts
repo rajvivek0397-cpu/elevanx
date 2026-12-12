@@ -7,6 +7,7 @@ import type { InventoryReport } from "@/lib/ai/inventory";
 import type { PositioningReport } from "@/lib/ai/pricing";
 import type { AdsReport } from "@/lib/ai/ads";
 import type { MarketResearchReport } from "@/lib/ai/market-research";
+import type { ReturnsReport } from "@/lib/ai/returns";
 import { isSchemaError, toServiceError } from "./errors";
 
 // Read-only data for the client portal. Every query runs with the client
@@ -144,7 +145,7 @@ export async function getStock(supabase: ServerSupabase, brandId: string, unitsL
 
 type LatestReport<T> = { report: T; updatedAt: string } | null;
 
-async function latestReport<T>(supabase: ServerSupabase, table: "marketplace_performance_reports" | "inventory_reports" | "ads_reports" | "market_research_reports" | "pricing_reports", brandId: string): Promise<LatestReport<T>> {
+async function latestReport<T>(supabase: ServerSupabase, table: "marketplace_performance_reports" | "inventory_reports" | "ads_reports" | "market_research_reports" | "pricing_reports" | "returns_reports", brandId: string): Promise<LatestReport<T>> {
   const data = await rows<{ report: unknown; updated_at: string }>(
     supabase.from(table).select("report, updated_at").eq("brand_id", brandId).order("updated_at", { ascending: false }).limit(1),
     "load reports",
@@ -154,18 +155,19 @@ async function latestReport<T>(supabase: ServerSupabase, table: "marketplace_per
 }
 
 export async function getAiReports(supabase: ServerSupabase, brandId: string) {
-  const [performance, inventory, pricing, ads, research] = await Promise.all([
+  const [performance, inventory, pricing, ads, research, returns] = await Promise.all([
     latestReport<PerformanceReport>(supabase, "marketplace_performance_reports", brandId),
     latestReport<InventoryReport>(supabase, "inventory_reports", brandId),
     latestReport<PositioningReport>(supabase, "pricing_reports", brandId),
     latestReport<AdsReport>(supabase, "ads_reports", brandId),
     latestReport<MarketResearchReport>(supabase, "market_research_reports", brandId),
+    latestReport<ReturnsReport>(supabase, "returns_reports", brandId),
   ]);
-  return { performance, inventory, pricing, ads, research };
+  return { performance, inventory, pricing, ads, research, returns };
 }
 
 export type PortalRecommendation = {
-  area: "Marketplaces" | "Stock" | "Pricing" | "Ads" | "Market";
+  area: "Marketplaces" | "Stock" | "Pricing" | "Ads" | "Market" | "Returns";
   target: string;
   note: string;
   urgency: "today" | "this_week" | "this_month" | null;
@@ -193,6 +195,10 @@ export function collectRecommendations(reports: Awaited<ReturnType<typeof getAiR
   if (reports.ads) {
     for (const a of arr<{ target?: string; note?: string; urgency?: PortalRecommendation["urgency"] }>((reports.ads.report as unknown as Record<string, unknown>).actions))
       if (a.note) out.push({ area: "Ads", target: a.target ?? "", note: a.note, urgency: a.urgency ?? null, updatedAt: reports.ads.updatedAt });
+  }
+  if (reports.returns) {
+    for (const a of arr<{ target?: string; note?: string; urgency?: PortalRecommendation["urgency"] }>((reports.returns.report as unknown as Record<string, unknown>).actions))
+      if (a.note) out.push({ area: "Returns", target: a.target ?? "", note: a.note, urgency: a.urgency ?? null, updatedAt: reports.returns.updatedAt });
   }
   if (reports.research) {
     for (const o of arr<{ title?: string; note?: string; priority?: string }>((reports.research.report as unknown as Record<string, unknown>).opportunities))
