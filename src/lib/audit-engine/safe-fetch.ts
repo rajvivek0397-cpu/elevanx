@@ -9,7 +9,9 @@ import { isIP } from "node:net";
 
 export class FetchBlockedError extends Error {}
 
-const USER_AGENT = "Mozilla/5.0 (compatible; ElevanXAuditBot/1.0; +https://elevanx.in)";
+/** The name robots.txt rules can address the audit crawler by. */
+export const CRAWLER_TOKEN = "ElevanXAuditBot";
+const USER_AGENT = `Mozilla/5.0 (compatible; ${CRAWLER_TOKEN}/1.0; +https://elevanx.in)`;
 const MAX_REDIRECTS = 4;
 
 export function isPrivateAddress(ip: string): boolean {
@@ -92,13 +94,21 @@ export type FetchedResource = { url: string; status: number; contentType: string
 /** Fetches a public URL. Returns null for oversize bodies; throws FetchBlockedError for unsafe targets. */
 export async function safeFetch(
   rawUrl: string,
-  { maxBytes = 2_000_000, timeoutMs = 15_000, accept = "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5" } = {},
+  {
+    maxBytes = 2_000_000,
+    timeoutMs = 15_000,
+    accept = "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5",
+    method = "GET" as "GET" | "HEAD",
+    /** false: return only the status and headers (for link checks). */
+    readBody = true,
+  } = {},
 ): Promise<FetchedResource | null> {
   let current = rawUrl;
   const signal = AbortSignal.timeout(timeoutMs);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const url = await assertPublicUrl(current);
     const res = await fetch(url, {
+      method,
       redirect: "manual",
       signal,
       headers: { "user-agent": USER_AGENT, accept, "accept-language": "en-IN,en;q=0.9" },
@@ -108,6 +118,10 @@ export async function safeFetch(
       await res.body?.cancel();
       current = new URL(res.headers.get("location") as string, url).toString();
       continue;
+    }
+    if (!readBody) {
+      await res.body?.cancel();
+      return { url: url.toString(), status: res.status, contentType: res.headers.get("content-type") ?? "", body: new Uint8Array() };
     }
     const body = await readCapped(res, maxBytes);
     if (!body) return null;

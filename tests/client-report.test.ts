@@ -68,7 +68,7 @@ describe("client report with little or no data", () => {
   });
 
   it("doesn't suggest a launch audit when a website audit exists", () => {
-    const data = { ...empty(), audit: { id: "a", completedAt: "2026-12-10", score: 62, report: {} as never } };
+    const data = { ...empty(), audit: { id: "a", completedAt: "2026-12-10", score: 62, version: 1 as const, report: {} as never } };
     expect(missingSections(data)).not.toContain("launch");
     expect(headlineKpis({ ...data, audit: { ...data.audit, report: { top_actions: [] } as never } })[0]).toMatchObject({ key: "score", value: "62/100", tone: "warn" });
   });

@@ -221,7 +221,7 @@ export async function getHealthChecks(supabase: ServerSupabase, brandId: string)
 
 export async function listFinishedAudits(supabase: ServerSupabase, brandId: string) {
   return rows(
-    supabase.from("audit_jobs").select("id, audit_type, overall_score, completed_at, created_at").eq("brand_id", brandId).eq("status", "completed").order("created_at", { ascending: false }).limit(10),
+    supabase.from("audit_jobs").select("id, audit_type, overall_score, completed_at, created_at").eq("brand_id", brandId).eq("status", "completed").eq("review_status", "approved").order("created_at", { ascending: false }).limit(10),
     "load audits",
   );
 }

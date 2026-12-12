@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, CircleDashed, Info } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Logo } from "@/components/ui/logo";
 import { AreaScores } from "@/components/audits/report";
+import { CategoryScores } from "@/components/audits/website-report";
 import { MarketplaceLeakageView } from "@/components/audits/marketplace-leakage";
 import { cn } from "@/lib/cn";
 import { countryName } from "@/lib/domain/constants";
@@ -201,7 +202,7 @@ export function ClientReportDocument({ data }: { data: ClientReportData }) {
       ) : null}
 
       {data.audit ? (
-        <Section n={number("audit")} id="audit" title="Brand health audit" subtitle={`${data.audit.report.audit_type === "advanced" ? "Advanced" : "Basic"} audit · ${formatDate(data.audit.completedAt)}`}>
+        <Section n={number("audit")} id="audit" title={data.audit.version === 2 ? "Website audit" : "Brand health audit"} subtitle={`${data.audit.report.audit_type === "advanced" ? "Advanced" : "Basic"} audit · ${formatDate(data.audit.completedAt)}`}>
           <div className="grid gap-6 md:grid-cols-5 print:grid-cols-5">
             <div className="md:col-span-2 print:col-span-2">
               <p className="font-display text-5xl font-extrabold leading-none text-navy-900">
@@ -211,16 +212,20 @@ export function ClientReportDocument({ data }: { data: ClientReportData }) {
               <p className="mt-3 text-sm leading-relaxed text-navy-800">{data.audit.report.summary}</p>
             </div>
             <div className="md:col-span-3 print:col-span-3">
-              <AreaScores areas={data.audit.report.areas} />
+              {data.audit.version === 2 ? <CategoryScores categories={data.audit.report.categories} /> : <AreaScores areas={data.audit.report.areas} />}
             </div>
           </div>
           <Bullets
             title="Biggest problems found"
-            items={Object.values(data.audit.report.areas)
-              .flatMap((a) => a.findings)
-              .filter((f) => f.severity === "critical" || f.severity === "high")
-              .slice(0, 6)
-              .map((f) => `${f.title}. ${f.recommendation}`)}
+            items={
+              data.audit.version === 2
+                ? data.audit.problems.map((f) => `${f.title}.${f.recommendation ? ` ${f.recommendation}` : ""}`)
+                : Object.values(data.audit.report.areas)
+                    .flatMap((a) => a.findings)
+                    .filter((f) => f.severity === "critical" || f.severity === "high")
+                    .slice(0, 6)
+                    .map((f) => `${f.title}. ${f.recommendation}`)
+            }
           />
         </Section>
       ) : null}

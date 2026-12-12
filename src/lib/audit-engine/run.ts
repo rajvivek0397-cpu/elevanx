@@ -5,14 +5,15 @@ import type { Workspace } from "@/lib/auth/session";
 import type { Json } from "@/types/database";
 import { ServiceError, toServiceError } from "@/lib/services/errors";
 import { logActivity } from "@/lib/services/activity";
-import { analysePricing, type CatalogueProduct } from "@/lib/domain/audit-pricing";
+import type { CatalogueProduct } from "@/lib/domain/audit-pricing";
 import { STALE_RUN_MS } from "@/lib/domain/audits";
-import { overallScore, type AuditReport } from "@/lib/validation/audit-report";
-import { collectSiteEvidence } from "./collect";
+import { overallScore } from "@/lib/validation/audit-report";
+import type { AuditStage, WebsiteAuditReport } from "@/lib/validation/website-audit";
+import { runWebsiteAudit, saveWebsiteAuditRows } from "./website-audit";
 import { loadMarketplaceLeakage } from "@/lib/services/marketplace-reports";
 import { runLaunchAudit } from "./launch";
 import { launchInputsSchema, type LaunchReport } from "@/lib/validation/launch-readiness";
-import { analyseBrand, AuditAnalysisError } from "./analyze";
+import { AuditAnalysisError } from "./analyze";
 import { FetchBlockedError } from "./safe-fetch";
 import type { AuditEngineConfig } from "./config";
 
@@ -24,7 +25,17 @@ export async function claimAuditJob(supabase: ServerSupabase, ws: Workspace, job
   const staleBefore = new Date(Date.now() - STALE_RUN_MS).toISOString();
   const { data, error } = await supabase
     .from("audit_jobs")
-    .update({ status: "running", started_at: new Date().toISOString(), completed_at: null, error_message: null })
+    .update({
+      status: "running",
+      stage: "queued",
+      progress: 0,
+      review_status: "pending",
+      reviewed_by: null,
+      reviewed_at: null,
+      started_at: new Date().toISOString(),
+      completed_at: null,
+      error_message: null,
+    })
     .eq("organization_id", ws.organization.id)
     .eq("id", jobId)
     .or(`status.in.(queued,failed),and(status.eq.running,started_at.lt."${staleBefore}")`)
@@ -33,6 +44,17 @@ export async function claimAuditJob(supabase: ServerSupabase, ws: Workspace, job
   if (error) throw toServiceError(error, "start the audit");
   if (!data) throw new ServiceError("This audit is already running or finished.");
   return { id: data.id, brandName: data.brands?.name ?? "brand" };
+}
+
+/** Records where a running audit is. Best effort: a failed update never stops the audit. */
+async function setStage(supabase: ServerSupabase, ws: Workspace, jobId: string, stage: AuditStage, progress: number) {
+  const { error } = await supabase
+    .from("audit_jobs")
+    .update({ stage, progress: Math.max(0, Math.min(100, Math.round(progress))) })
+    .eq("organization_id", ws.organization.id)
+    .eq("id", jobId)
+    .eq("status", "running");
+  if (error) console.error("[audit stage]", error.message);
 }
 
 /** Runs a claimed job end to end and records the result. Never throws. */
@@ -50,7 +72,8 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
     brandName = job.brands.name;
 
     const brand = { name: job.brands.name, category: job.brands.category, country: job.brands.country };
-    let report: AuditReport | LaunchReport;
+    let report: WebsiteAuditReport | LaunchReport;
+    let score: number | null = null;
     let pagesAnalyzed: number | null = null;
 
     if (job.audit_type === "launch") {
@@ -73,45 +96,31 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
 
       // Uploaded Amazon/Flipkart reports put rupee figures on sales leakage (any audit type).
       const marketplace = await loadMarketplaceLeakage(supabase, ws, job.brand_id, job.audit_type === "advanced" ? catalogue : undefined);
-      const evidence = await collectSiteEvidence(job.website_url);
-      const pricing = analysePricing(evidence.websiteProducts, catalogue);
-      const websiteUrl = job.website_url;
-      const auditType = job.audit_type;
-      const { output } = await withAiUsage({ supabase, ws, brandId: job.brand_id, agent: "brand-audit" }, () => analyseBrand(config, {
-        brand,
-        websiteUrl,
-        auditType,
-        evidence,
-        catalogue,
-        pricing,
-        marketplace,
-      }));
-
-      report = {
-        ...output,
-        version: 1,
-        audit_type: job.audit_type,
-        models: { extraction: config.extractionModel, analysis: config.analysisModel },
-        generated_at: new Date().toISOString(),
-        evidence: {
-          pages: evidence.pages.map((p) => ({ url: p.url, title: p.title, status: p.status })),
-          website_products_found: evidence.websiteProducts.length,
-          catalogue_products: catalogue.length,
-          matched_products: pricing.matches.length,
-          price_mismatches: pricing.mismatches,
-          images_reviewed: evidence.images.length,
-          shopify_catalog: evidence.shopifyCatalog,
-        },
-        ...(marketplace ? { marketplace } : {}),
-      };
-      pagesAnalyzed = evidence.pages.length;
+      const result = await runWebsiteAudit(
+        supabase,
+        ws,
+        config,
+        { jobId, brandId: job.brand_id, brand, websiteUrl: job.website_url, auditType: job.audit_type, catalogue, marketplace },
+        (stage, progress) => setStage(supabase, ws, jobId, stage, progress),
+      );
+      await setStage(supabase, ws, jobId, "saving", 95);
+      await saveWebsiteAuditRows(supabase, ws, { jobId, brandId: job.brand_id }, result);
+      report = result.report;
+      score = result.report.overall_score;
+      pagesAnalyzed = result.crawl.pages.filter((p) => p.evidence).length;
     }
-    const score = overallScore(report.areas);
+    if (report.version !== 2) score = overallScore(report.areas);
 
     const { error: saveError } = await supabase
       .from("audit_jobs")
       .update({
         status: "completed",
+        stage: "done",
+        progress: 100,
+        // Clients see it only after a staff member approves it.
+        review_status: "pending",
+        reviewed_by: null,
+        reviewed_at: null,
         completed_at: new Date().toISOString(),
         report: report as unknown as Json,
         overall_score: score,
@@ -127,7 +136,7 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
       entityType: "audit_job",
       entityId: jobId,
       action: "completed",
-      summary: `${job.audit_type === "launch" ? "Launch readiness" : "Brand health"} audit for ${brandName} completed${score !== null ? `: ${score}/100` : ""}`,
+      summary: `${job.audit_type === "launch" ? "Launch readiness" : "Website"} audit for ${brandName} completed${score !== null ? `: ${score}/100` : ""}, waiting for review`,
     });
   } catch (err) {
     const message =
@@ -137,7 +146,7 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
     if (!(err instanceof FetchBlockedError || err instanceof AuditAnalysisError)) console.error("[audit run]", err);
     await supabase
       .from("audit_jobs")
-      .update({ status: "failed", completed_at: new Date().toISOString(), error_message: message.slice(0, 500) })
+      .update({ status: "failed", stage: "failed", completed_at: new Date().toISOString(), error_message: message.slice(0, 500) })
       .eq("organization_id", ws.organization.id)
       .eq("id", jobId)
       .eq("status", "running");

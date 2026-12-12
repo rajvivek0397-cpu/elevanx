@@ -13,15 +13,15 @@ import {
   type Severity,
 } from "@/lib/validation/audit-report";
 
-const BAND = {
+export const BAND = {
   good: { label: "Healthy", bar: "bg-emerald-500", text: "text-emerald-700", tone: "green" as BadgeTone, Icon: CheckCircle2 },
   fair: { label: "Needs work", bar: "bg-amber-500", text: "text-amber-800", tone: "amber" as BadgeTone, Icon: Info },
   poor: { label: "At risk", bar: "bg-red-500", text: "text-red-700", tone: "red" as BadgeTone, Icon: AlertTriangle },
   none: { label: "Not assessed", bar: "bg-slate-300", text: "text-muted", tone: "neutral" as BadgeTone, Icon: CircleDashed },
 };
 
-const SEVERITY_TONE: Record<Severity, BadgeTone> = { critical: "red", high: "orange", medium: "amber", low: "neutral" };
-const SEVERITY_LABEL: Record<Severity, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
+export const SEVERITY_TONE: Record<Severity, BadgeTone> = { critical: "red", high: "orange", medium: "amber", low: "neutral" };
+export const SEVERITY_LABEL: Record<Severity, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
 
 export function ScoreBadge({ score }: { score: number | null }) {
   const band = BAND[scoreBand(score)];

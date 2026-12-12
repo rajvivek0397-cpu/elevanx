@@ -4,6 +4,7 @@
 
 import type { AuditReport } from "@/lib/validation/audit-report";
 import { AUDIT_AREA_LABELS } from "@/lib/validation/audit-report";
+import { WEBSITE_CATEGORY_LABELS, type WebsiteAuditReport } from "@/lib/validation/website-audit";
 import type { LaunchReport } from "@/lib/validation/launch-readiness";
 import { LAUNCH_AREA_LABELS } from "@/lib/validation/launch-readiness";
 import type { LeakageKind, MarketplaceLeakage } from "@/lib/validation/marketplace-leakage";
@@ -51,7 +52,12 @@ export type ClientReportData = {
   brand: { id: string; name: string; category: string; country: string; website_url: string | null };
   preparedBy: string;
   generatedAt: string;
-  audit: { id: string; completedAt: string; score: number | null; report: AuditReport } | null;
+  audit:
+    | ({ id: string; completedAt: string; score: number | null } & (
+        | { version: 1; report: AuditReport }
+        | { version: 2; report: WebsiteAuditReport; problems: { title: string; recommendation: string | null }[] }
+      ))
+    | null;
   launch: { id: string; completedAt: string; score: number | null; report: LaunchReport } | null;
   performance: {
     totals: PerformanceAnalysis["totals"];
@@ -327,9 +333,13 @@ function sectionPriorities(data: ClientReportData): Priority[][] {
   const lists: Priority[][] = [];
   if (data.audit) {
     lists.push(
-      [...data.audit.report.top_actions]
-        .sort((a, b) => LEVEL[a.impact] - LEVEL[b.impact])
-        .map((a) => ({ title: a.title, detail: `${a.detail} (${AUDIT_AREA_LABELS[a.area]})`, area: "audit" as const, urgency: LEVEL[a.impact] })),
+      data.audit.version === 2
+        ? [...data.audit.report.top_actions]
+            .sort((a, b) => LEVEL[a.impact] - LEVEL[b.impact])
+            .map((a) => ({ title: a.title, detail: `${a.detail} (${WEBSITE_CATEGORY_LABELS[a.category]})`, area: "audit" as const, urgency: LEVEL[a.impact] }))
+        : [...data.audit.report.top_actions]
+            .sort((a, b) => LEVEL[a.impact] - LEVEL[b.impact])
+            .map((a) => ({ title: a.title, detail: `${a.detail} (${AUDIT_AREA_LABELS[a.area]})`, area: "audit" as const, urgency: LEVEL[a.impact] })),
     );
   }
   if (data.launch) {

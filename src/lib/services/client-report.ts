@@ -4,6 +4,7 @@ import type { Workspace } from "@/lib/auth/session";
 import type { CatalogueSummary } from "@/lib/domain/product-intelligence";
 import { catalogueInsightsSchema } from "@/lib/ai/product-intelligence";
 import { auditReportSchema } from "@/lib/validation/audit-report";
+import { websiteAuditReportSchema } from "@/lib/validation/website-audit";
 import { launchReportSchema } from "@/lib/validation/launch-readiness";
 import { lossMakers, performanceSection, type ClientReportData, type ReportSection } from "@/lib/domain/client-report";
 import { getBrandAds } from "./ads";
@@ -70,7 +71,7 @@ export async function getClientReport(supabase: ServerSupabase, ws: Workspace, b
 async function loadAudits(supabase: ServerSupabase, ws: Workspace, brandId: string) {
   const { data, error } = await supabase
     .from("audit_jobs")
-    .select("id, audit_type, overall_score, report, completed_at, created_at")
+    .select("id, audit_type, overall_score, report, completed_at, created_at, review_status")
     .eq("organization_id", ws.organization.id)
     .eq("brand_id", brandId)
     .eq("status", "completed")
@@ -87,8 +88,24 @@ async function loadAudits(supabase: ServerSupabase, ws: Workspace, brandId: stri
       if (parsed.success) launch = { id: job.id, completedAt, score: job.overall_score, report: parsed.data };
     } else {
       if (audit) continue;
+      const v2 = websiteAuditReportSchema.safeParse(job.report);
+      if (v2.success) {
+        if (job.review_status === "rejected") continue;
+        const { data: rows, error: fError } = await supabase
+          .from("audit_findings")
+          .select("title, recommendation, severity")
+          .eq("organization_id", ws.organization.id)
+          .eq("audit_id", job.id)
+          .neq("review_status", "rejected")
+          .in("severity", ["critical", "high"])
+          .order("position")
+          .limit(6);
+        if (fError) throw toServiceError(fError, "load the audit findings");
+        audit = { version: 2, id: job.id, completedAt, score: job.overall_score, report: v2.data, problems: rows.map((r) => ({ title: r.title, recommendation: r.recommendation })) };
+        continue;
+      }
       const parsed = auditReportSchema.safeParse(job.report);
-      if (parsed.success) audit = { id: job.id, completedAt, score: job.overall_score, report: parsed.data };
+      if (parsed.success) audit = { version: 1, id: job.id, completedAt, score: job.overall_score, report: parsed.data };
     }
   }
   return { audit, launch };
