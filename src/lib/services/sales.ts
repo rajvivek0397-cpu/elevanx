@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiUsage } from "@/lib/ai/usage";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
 import type { Json, Tables } from "@/types/database";
@@ -156,7 +157,7 @@ export async function importProspects(supabase: ServerSupabase, ws: Workspace, r
 export async function suggestProspects(supabase: ServerSupabase, ws: Workspace, input: FindBrandsInput) {
   const known = await existingNames(supabase, ws);
   try {
-    return await findBrandsOnWeb(input, known);
+    return await withAiUsage({ supabase, ws, brandId: null, agent: "sales" }, () => findBrandsOnWeb(input, known));
   } catch (err) {
     console.error("[sales find brands]", err);
     throw new ServiceError(describeClaudeError(err));
@@ -350,15 +351,16 @@ export async function runProspectAudit(supabase: ServerSupabase, ws: Workspace, 
     }
 
     const pricing = analysePricing(evidence.websiteProducts, []);
-    const { output } = await analyseBrand(config, {
+    const websiteUrl = p.website_url;
+    const { output } = await withAiUsage({ supabase, ws, brandId: null, agent: "sales" }, () => analyseBrand(config, {
       brand: { name: p.company_name, category: p.category ?? "Not given", country: "IN" },
-      websiteUrl: p.website_url,
+      websiteUrl,
       auditType: "basic",
       evidence,
       catalogue: [],
       pricing,
       marketplace: null,
-    });
+    }));
     const report: AuditReport = {
       ...output,
       version: 1,
@@ -436,7 +438,7 @@ export async function draftEmails(supabase: ServerSupabase, ws: Workspace, input
 
   let result;
   try {
-    result = await writeSalesEmails(payload, input.follow_ups);
+    result = await withAiUsage({ supabase, ws, brandId: null, agent: "sales" }, () => writeSalesEmails(payload, input.follow_ups));
   } catch (err) {
     console.error("[sales emails]", err);
     throw new ServiceError(describeClaudeError(err));

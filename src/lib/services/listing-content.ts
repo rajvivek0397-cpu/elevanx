@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiUsage } from "@/lib/ai/usage";
 import { createHash } from "node:crypto";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
@@ -309,10 +310,10 @@ export async function generateListings(supabase: ServerSupabase, ws: Workspace, 
     if (!isClaudeConfigured()) throw new ServiceError("AI writing is switched off: ANTHROPIC_API_KEY is not set on the server.");
     let result: Awaited<ReturnType<typeof writeListingsBatch>>;
     try {
-      result = await writeListingsBatch(
+      result = await withAiUsage({ supabase, ws, brandId: run.brand_id, agent: "listing-content" }, () => writeListingsBatch(
         { name: brand.name, category: brand.category },
         toWrite.map((t, i) => ({ ref: `p${i + 1}`, facts: t.facts })),
-      );
+      ));
     } catch (err) {
       console.error("[listing-content ai]", err);
       throw new ServiceError(describeClaudeError(err));

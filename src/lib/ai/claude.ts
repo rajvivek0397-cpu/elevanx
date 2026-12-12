@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { trackingFetch } from "./usage";
 
 // Shared Claude API client for every ElevanX agent.
 // The key is read on the server only (never NEXT_PUBLIC_) and is optional:
@@ -20,7 +21,7 @@ export function isClaudeConfigured() {
 /** The Claude client, or null when ANTHROPIC_API_KEY isn't set. */
 export function getClaude(): Anthropic | null {
   if (!isClaudeConfigured()) return null;
-  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 120_000 });
+  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 120_000, fetch: trackingFetch });
   return client;
 }
 

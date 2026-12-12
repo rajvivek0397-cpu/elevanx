@@ -3,13 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Bot, Boxes, ClipboardCheck, Image as ImageIcon, Building2, FileSearch, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Package, PenLine, ScanSearch, Telescope, TrendingUp, Handshake, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Bot, Boxes, ClipboardCheck, Gauge, Image as ImageIcon, Building2, FileSearch, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Package, PenLine, ScanSearch, Telescope, TrendingUp, Handshake, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { signOut } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
 
-const NAV = [
-  { section: "Overview", items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+export type NavSection = { section: string; items: { href: string; label: string; icon: LucideIcon; exact?: boolean }[] };
+
+const NAV: NavSection[] = [
+  {
+    section: "Overview",
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/clients", label: "Command centre", icon: Gauge },
+    ],
+  },
   {
     section: "Grow",
     items: [
@@ -44,16 +53,16 @@ type ShellProps = {
   children: ReactNode;
 };
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ nav, onNavigate }: { nav: NavSection[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav className="space-y-6" aria-label="Main">
-      {NAV.map(({ section, items }) => (
+      {nav.map(({ section, items }) => (
         <div key={section}>
           <p className="eyebrow px-3 pb-2 text-[0.65rem] text-slate-500">{section}</p>
           <div className="space-y-1">
-            {items.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href || pathname.startsWith(`${href}/`);
+            {items.map(({ href, label, icon: Icon, exact }) => {
+              const active = pathname === href || (!exact && pathname.startsWith(`${href}/`));
               return (
                 <Link
                   key={href}
@@ -94,7 +103,7 @@ function SidebarFooter({ organizationName, email, role }: Omit<ShellProps, "chil
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-white">{organizationName}</p>
           <p className="truncate text-xs text-slate-400">
-            {email ?? "Signed in"} · <span className="capitalize">{role}</span>
+            {email ?? "Signed in"} · <span className="capitalize">{role.replace(/_/g, " ")}</span>
           </p>
         </div>
       </div>
@@ -111,7 +120,12 @@ function SidebarFooter({ organizationName, email, role }: Omit<ShellProps, "chil
   );
 }
 
-export function AppShell({ children, ...user }: ShellProps) {
+export function AppShell(props: ShellProps) {
+  return <Shell nav={NAV} {...props} />;
+}
+
+/** The sidebar layout, shared by the agency app and the client portal. */
+export function Shell({ children, nav, ...user }: ShellProps & { nav: NavSection[] }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -122,7 +136,7 @@ export function AppShell({ children, ...user }: ShellProps) {
           <Logo inverted />
         </div>
         <div className="flex-1 overflow-y-auto">
-          <NavLinks />
+          <NavLinks nav={nav} />
         </div>
         <SidebarFooter {...user} />
       </aside>
@@ -153,7 +167,7 @@ export function AppShell({ children, ...user }: ShellProps) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto">
-              <NavLinks onNavigate={() => setOpen(false)} />
+              <NavLinks nav={nav} onNavigate={() => setOpen(false)} />
             </div>
             <SidebarFooter {...user} />
           </div>

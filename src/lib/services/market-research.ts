@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiUsage } from "@/lib/ai/usage";
 import { createHash } from "node:crypto";
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -336,8 +337,8 @@ export async function generateMarketResearch(supabase: ServerSupabase, ws: Works
   let web: Awaited<ReturnType<typeof researchOnWeb>> | null = null;
   let result: Awaited<ReturnType<typeof writeMarketResearchReport>>;
   try {
-    if (brief.web_research) web = await researchOnWeb({ brand: payload.brand, brief: payload.brief, competitors_in_data: payload.competitors.slice(0, 10).map((c) => c.name) });
-    result = await writeMarketResearchReport(payload, web);
+    if (brief.web_research) web = await withAiUsage({ supabase, ws, brandId: brandId, agent: "market-research" }, () => researchOnWeb({ brand: payload.brand, brief: payload.brief, competitors_in_data: payload.competitors.slice(0, 10).map((c) => c.name) }));
+    result = await withAiUsage({ supabase, ws, brandId: brandId, agent: "market-research" }, () => writeMarketResearchReport(payload, web));
   } catch (err) {
     console.error("[market research ai]", err);
     throw new ServiceError(describeClaudeError(err));

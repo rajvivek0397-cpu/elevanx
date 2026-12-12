@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiUsage } from "@/lib/ai/usage";
 import { createHash } from "node:crypto";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
@@ -437,7 +438,7 @@ export async function generatePositioningReport(supabase: ServerSupabase, ws: Wo
   if (!isClaudeConfigured()) throw new ServiceError("AI reports are switched off: ANTHROPIC_API_KEY is not set on the server.");
   let result: Awaited<ReturnType<typeof writePositioningReport>>;
   try {
-    result = await writePositioningReport(payload);
+    result = await withAiUsage({ supabase, ws, brandId: run.brand_id, agent: "pricing" }, () => writePositioningReport(payload));
   } catch (err) {
     console.error("[pricing ai]", err);
     throw new ServiceError(describeClaudeError(err));

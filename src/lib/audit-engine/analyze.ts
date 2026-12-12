@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { trackingFetch } from "@/lib/ai/usage";
 import { z } from "zod";
 import { auditModelOutputSchema, type AuditModelOutput, type WebsiteAuditType } from "@/lib/validation/audit-report";
 import type { PricingAnalysis, CatalogueProduct } from "@/lib/domain/audit-pricing";
@@ -57,7 +58,7 @@ Write a brand health report from the evidence supplied. Rules:
 - Severity: critical = blocks sales or breaks the law (e.g. price above MRP); high = clearly costs sales; medium = noticeable gap; low = polish.`;
 
 export function client(config: AuditEngineConfig) {
-  return new Anthropic({ apiKey: config.apiKey, timeout: 240_000, maxRetries: 1 });
+  return new Anthropic({ apiKey: config.apiKey, timeout: 240_000, maxRetries: 1, fetch: trackingFetch });
 }
 
 export function describeApiError(err: unknown): string {

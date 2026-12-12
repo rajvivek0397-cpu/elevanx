@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiUsage } from "@/lib/ai/usage";
 import { createHash } from "node:crypto";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
@@ -366,7 +367,7 @@ export async function addCreativeImage(supabase: ServerSupabase, ws: Workspace, 
   }
 
   let review: { ok: boolean; error?: string } | null = null;
-  if (isClaudeConfigured()) review = await runReview(supabase, ws, row.id, inspected.reviewCopy, { sku, product: product?.name ?? sku, category: product?.category ?? brand.category, position });
+  if (isClaudeConfigured()) review = await withAiUsage({ supabase, ws, brandId: brand.id, agent: "creative-intelligence" }, () => runReview(supabase, ws, row.id, inspected.reviewCopy, { sku, product: product?.name ?? sku, category: product?.category ?? brand.category, position }));
   return { sku, position, reviewed: review?.ok ?? false, reviewError: review?.error ?? null };
 }
 
@@ -445,7 +446,8 @@ export async function reviewSkuImages(supabase: ServerSupabase, ws: Workspace, b
       lastError = `Image ${img.position} has no copy to review: remove it and upload it again.`;
       continue;
     }
-    const r = await runReview(supabase, ws, img.id, data.review_copy, { sku, product: product?.name ?? sku, category: product?.category ?? brand.category, position: img.position });
+    const reviewCopy = data.review_copy;
+    const r = await withAiUsage({ supabase, ws, brandId: brand.id, agent: "creative-intelligence" }, () => runReview(supabase, ws, img.id, reviewCopy, { sku, product: product?.name ?? sku, category: product?.category ?? brand.category, position: img.position }));
     if (r.ok) reviewed += 1;
     else lastError = r.error ?? null;
   }
@@ -513,7 +515,7 @@ export async function generateCreativeBrief(supabase: ServerSupabase, ws: Worksp
 
   let result: Awaited<ReturnType<typeof writeCreativeBrief>>;
   try {
-    result = await writeCreativeBrief(payload);
+    result = await withAiUsage({ supabase, ws, brandId: brandId, agent: "creative-intelligence" }, () => writeCreativeBrief(payload));
   } catch (err) {
     console.error("[creative brief ai]", err);
     throw new ServiceError(describeClaudeError(err));

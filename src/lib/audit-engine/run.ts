@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiUsage } from "@/lib/ai/usage";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Workspace } from "@/lib/auth/session";
 import type { Json } from "@/types/database";
@@ -55,7 +56,7 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
     if (job.audit_type === "launch") {
       const inputs = launchInputsSchema.safeParse(job.launch_inputs);
       if (!inputs.success) throw new ServiceError("The launch checklist for this audit is missing or invalid. Start a new launch readiness audit.");
-      report = await runLaunchAudit(supabase, ws, config, { brandId: job.brand_id, brand, inputs: inputs.data });
+      report = await withAiUsage({ supabase, ws, brandId: job.brand_id, agent: "launch-audit" }, () => runLaunchAudit(supabase, ws, config, { brandId: job.brand_id, brand, inputs: inputs.data }));
     } else {
       if (!job.website_url) throw new ServiceError("This audit has no website address.");
       let catalogue: CatalogueProduct[] = [];
@@ -74,15 +75,17 @@ export async function executeAuditJob(supabase: ServerSupabase, ws: Workspace, j
       const marketplace = await loadMarketplaceLeakage(supabase, ws, job.brand_id, job.audit_type === "advanced" ? catalogue : undefined);
       const evidence = await collectSiteEvidence(job.website_url);
       const pricing = analysePricing(evidence.websiteProducts, catalogue);
-      const { output } = await analyseBrand(config, {
+      const websiteUrl = job.website_url;
+      const auditType = job.audit_type;
+      const { output } = await withAiUsage({ supabase, ws, brandId: job.brand_id, agent: "brand-audit" }, () => analyseBrand(config, {
         brand,
-        websiteUrl: job.website_url,
-        auditType: job.audit_type,
+        websiteUrl,
+        auditType,
         evidence,
         catalogue,
         pricing,
         marketplace,
-      });
+      }));
 
       report = {
         ...output,
