@@ -1275,6 +1275,88 @@ export type Database = {
         Update: { report?: Json; sources?: Json; web_research?: boolean; inputs_hash?: string; ai_model?: string | null; created_by?: string | null; updated_at?: string };
         Relationships: [];
       };
+      creative_images: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          position: number;
+          file_name: string;
+          source: "upload" | "link";
+          source_url: string | null;
+          format: string;
+          width: number;
+          height: number;
+          file_bytes: number;
+          sha256: string;
+          thumbnail: string;
+          review_copy: string | null;
+          measured: Json;
+          shot_type: string | null;
+          shot_type_by: "ai" | "team" | null;
+          vision: Json | null;
+          vision_model: string | null;
+          vision_error: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          position: number;
+          file_name: string;
+          source: "upload" | "link";
+          source_url?: string | null;
+          format: string;
+          width: number;
+          height: number;
+          file_bytes: number;
+          sha256: string;
+          thumbnail: string;
+          review_copy?: string | null;
+          measured: Json;
+          shot_type?: string | null;
+          shot_type_by?: "ai" | "team" | null;
+          vision?: Json | null;
+          vision_model?: string | null;
+          vision_error?: string | null;
+          created_by: string;
+        };
+        Update: {
+          position?: number;
+          shot_type?: string | null;
+          shot_type_by?: "ai" | "team" | null;
+          vision?: Json | null;
+          vision_model?: string | null;
+          vision_error?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      creative_briefs: {
+        Row: {
+          id: string;
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          brief: Json;
+          inputs_hash: string;
+          ai_model: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          brand_id: string;
+          sku: string;
+          brief: Json;
+          inputs_hash: string;
+          ai_model?: string | null;
+          created_by: string;
+        };
+        Update: { brief?: Json; inputs_hash?: string; ai_model?: string | null; created_by?: string | null; updated_at?: string };
+        Relationships: [];
+      };
       activity_log: {
         Row: {
           id: number;
