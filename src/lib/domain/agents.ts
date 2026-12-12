@@ -1,7 +1,7 @@
 // Product roadmap for ElevanX AI agents. Brand Health Audit, Product
-// Intelligence, Content & Listing, Pricing & Market Intelligence, Inventory &
-// Warehouse, Ads & Performance, Marketplace Performance and Market Research run in
-// beta; the rest are not operational yet.
+// Intelligence, Content & Listing, Creative Intelligence, Pricing & Market
+// Intelligence, Inventory & Warehouse, Ads & Performance, Marketplace
+// Performance and Market Research run in beta; the rest are not operational yet.
 // Change an agent's status only when it really runs end to end.
 
 export type AgentStatus = "planned" | "in_development" | "beta" | "live";
@@ -74,11 +74,19 @@ export const AGENTS: AgentDefinition[] = [
   },
   {
     slug: "creative-intelligence",
+    href: "/creatives",
+    usesClaude: true,
     name: "Creative Intelligence",
-    summary: "Reviews product images and creatives against marketplace image requirements.",
-    plannedCapabilities: ["Image compliance checks", "Missing-angle detection", "Creative brief suggestions"],
-    status: "planned",
-    needs: ["Product images"],
+    summary: "Reviews product images and creatives against Amazon.in and Flipkart image requirements, finds the angles each product is missing and writes a creative brief for the photographer or designer.",
+    plannedCapabilities: [
+      "Image compliance checks per marketplace: format, size, zoom, file size, pure white background and how much of the frame the product fills (measured from the pixels)",
+      "Claude vision checks: added text, watermarks, badges, borders, collages, props, mock-ups and photo quality",
+      "Missing-angle detection per product type (home and kitchen, clothing, footwear, accessories, beauty, electronics)",
+      "Creative brief per SKU: fixes for current images, a shot list with setup and on-image text, and the final image order",
+      "Upload images, or download them from the image links in the SKU sheet",
+    ],
+    status: "beta",
+    needs: ["Product images (upload or SKU sheet links)", "Claude API key for the vision checks and the brief"],
   },
   {
     slug: "market-research",
