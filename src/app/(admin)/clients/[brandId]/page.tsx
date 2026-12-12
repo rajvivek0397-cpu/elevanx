@@ -149,7 +149,7 @@ export default async function BrandClientPage({ params }: { params: Promise<{ br
         </Card>
 
         <Card id="requests">
-          <CardHeader title="Requests from the client" />
+          <CardHeader title="Requests" description="Requests from the client, and details ElevanX asked the client for." />
           {requests.length ? (
             <ul className="divide-y divide-line text-sm">
               {requests.map((r) => (
@@ -159,9 +159,15 @@ export default async function BrandClientPage({ params }: { params: Promise<{ br
                     <RequestStatusBadge status={r.status} />
                   </div>
                   <p className="text-xs text-muted">
+                    {r.raised_by === "elevanx" ? "Asked by ElevanX · " : ""}
                     {labelOf(REQUEST_CATEGORIES, r.category)} · {formatDateTime(r.created_at)}
                   </p>
                   {r.details ? <p className="whitespace-pre-line text-navy-800">{r.details}</p> : null}
+                  {r.client_answer ? (
+                    <p className="whitespace-pre-line rounded-xl bg-emerald-50 px-4 py-2.5 text-navy-800">
+                      <span className="font-semibold">Client answered{r.answered_at ? ` ${formatDateTime(r.answered_at)}` : ""}:</span> {r.client_answer}
+                    </p>
+                  ) : null}
                   {ws.canWrite ? <RequestReplyForm id={r.id} brandId={brandId} status={r.status} response={r.response} /> : r.response ? <p>Reply: {r.response}</p> : null}
                 </li>
               ))}

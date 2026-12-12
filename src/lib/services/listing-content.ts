@@ -9,8 +9,12 @@ import {
   checkListing,
   listingFactsFor,
   normaliseContent,
+  attributesFromFacts,
+  missingDetailsFor,
+  missingDetailsText,
+  missingDetailsToCsv,
+  type CatalogueRow,
   type ContentWarning,
-  type ExportRow,
   type ListingContent,
   type ListingStatus,
   type ProductFacts,
@@ -20,6 +24,7 @@ import type { SkuInsight } from "@/lib/ai/product-intelligence";
 import { describeClaudeError, isClaudeConfigured } from "@/lib/ai/claude";
 import { PROMPT_VERSION, writeListingsBatch } from "@/lib/ai/listing-content";
 import { ServiceError, toServiceError } from "./errors";
+import { uploadBrandFile } from "./client-collab";
 
 const hashFacts = (facts: ProductFacts) => createHash("sha256").update(JSON.stringify({ v: PROMPT_VERSION, f: facts })).digest("hex");
 
@@ -170,27 +175,53 @@ export async function getListingForItem(supabase: ServerSupabase, ws: Workspace,
   };
 }
 
-/** Approved content for the CSV export, in sheet order. */
-export async function getApprovedListings(supabase: ServerSupabase, ws: Workspace, runId: string) {
+/**
+ * Every SKU of an analysis with its listing content and the details still
+ * missing, in sheet order. Used for the marketplace exports and for asking
+ * the brand for missing details.
+ */
+export async function getCatalogue(supabase: ServerSupabase, ws: Workspace, runId: string) {
   const run = await getRun(supabase, ws, runId);
   if (!run) return null;
-  const { data, error } = await supabase
-    .from("listing_content")
-    .select("sku, name, content, approved_at, product_intelligence_items ( line )")
-    .eq("organization_id", ws.organization.id)
-    .eq("run_id", runId)
-    .eq("status", "approved")
-    .limit(1000);
-  if (error) throw toServiceError(error, "load approved listings");
-  const rows: (ExportRow & { line: number })[] = data.map((r) => ({
-    sku: r.sku,
-    name: r.name,
-    content: normaliseContent(r.content as unknown as ListingContent),
-    approved_at: r.approved_at,
-    line: r.product_intelligence_items?.line ?? 0,
-  }));
-  rows.sort((a, b) => a.line - b.line);
+  const brandName = run.brands?.name ?? "";
+  const [items, content] = await Promise.all([
+    supabase
+      .from("product_intelligence_items")
+      .select("id, line, sku, name, readiness, attributes, ai, missing")
+      .eq("organization_id", ws.organization.id)
+      .eq("run_id", runId)
+      .order("line")
+      .limit(1000),
+    supabase.from("listing_content").select("item_id, status, content, approved_at").eq("organization_id", ws.organization.id).eq("run_id", runId).limit(1000),
+  ]);
+  if (items.error) throw toServiceError(items.error, "load the analysed products");
+  if (content.error) throw toServiceError(content.error, "load listing content");
+  const byItem = new Map(content.data.map((c) => [c.item_id, c]));
+  const rows = items.data.map((i) => {
+    const c = byItem.get(i.id);
+    const listing = c ? normaliseContent(c.content as unknown as ListingContent) : null;
+    const insight = i.ai as unknown as (SkuInsight & { relevant_missing?: string[] }) | null;
+    const facts = factsOf(i, brandName);
+    return {
+      itemId: i.id,
+      sku: i.sku,
+      name: i.name,
+      status: c?.status ?? null,
+      content: listing,
+      approved_at: c?.approved_at ?? null,
+      category: insight?.marketplace_category || null,
+      attributes: attributesFromFacts(facts),
+      missing: missingDetailsFor({ missing: i.missing ?? [], relevantMissing: insight?.relevant_missing, factsNeeded: listing?.facts_needed }),
+    };
+  });
   return { run, rows };
+}
+
+/** Rows for one marketplace export: approved only, or every written SKU with its status. */
+export function exportRows(rows: NonNullable<Awaited<ReturnType<typeof getCatalogue>>>["rows"], includeDrafts: boolean): CatalogueRow[] {
+  return rows
+    .filter((r) => r.content && r.status && (includeDrafts || r.status === "approved"))
+    .map((r) => ({ sku: r.sku, name: r.name, status: r.status!, content: r.content!, approved_at: r.approved_at, category: r.category, attributes: r.attributes, missing: r.missing }));
 }
 
 // ---------------------------------------------------------------------------
@@ -381,4 +412,53 @@ export async function unapproveListing(supabase: ServerSupabase, ws: Workspace, 
   if (error) throw toServiceError(error, "update the listing");
   if (!data) throw new ServiceError("Listing not found.");
   return data;
+}
+
+// ---------------------------------------------------------------------------
+// Asking the brand for missing details
+// ---------------------------------------------------------------------------
+
+/**
+ * Sends the brand a request in their portal listing every SKU's missing
+ * details, and puts a fill-in sheet in their documents. ElevanX never
+ * invents ingredients, sizes, certifications or other product facts.
+ */
+export async function askBrandForMissingDetails(supabase: ServerSupabase, ws: Workspace, runId: string) {
+  const data = await getCatalogue(supabase, ws, runId);
+  if (!data || !data.run.brands) throw new ServiceError("Analysis not found.");
+  const need = data.rows.filter((r) => r.missing.length);
+  if (!need.length) throw new ServiceError("No SKU in this analysis is missing details.");
+  const brandId = data.run.brand_id;
+
+  let sheetNote = "";
+  try {
+    const date = new Date().toISOString().slice(0, 10);
+    const file = new File([missingDetailsToCsv(need)], `missing-product-details-${date}.csv`, { type: "text/csv" });
+    await uploadBrandFile(supabase, {
+      organizationId: ws.organization.id,
+      brandId,
+      userId: ws.user.id,
+      side: "agency",
+      file,
+      category: "sku_master",
+      note: "Please fill in the 'Your answer' column and upload it back, or answer in Requests.",
+    });
+    sheetNote = "\n\nA sheet with the same list is in your Documents. Fill in the 'Your answer' column and upload it back, or reply here.";
+  } catch (err) {
+    // The request still goes out if file storage isn't set up.
+    console.error("[missing details sheet]", err);
+  }
+
+  const details = `To finish your marketplace listings we need these details. We never make up product facts, so listings stay on hold until you confirm them.\n\n${missingDetailsText(need, 3600 - sheetNote.length)}${sheetNote}`;
+  const { error } = await supabase.from("client_requests").insert({
+    organization_id: ws.organization.id,
+    brand_id: brandId,
+    title: `Missing product details for ${need.length} SKU${need.length === 1 ? "" : "s"}`,
+    details: details.slice(0, 4000),
+    category: "listing",
+    raised_by: "elevanx",
+    created_by: ws.user.id,
+  });
+  if (error) throw toServiceError(error, "send the request to the brand");
+  return { skus: need.length, brandId };
 }

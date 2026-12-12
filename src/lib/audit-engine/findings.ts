@@ -42,6 +42,9 @@ export function buildFindings(
   const findings: WebsiteFinding[] = [];
   const failing = checks.filter((c) => c.status === "fail" || c.status === "warning");
   const byCheck = new Map((ai?.interpretations ?? []).map((i) => [i.check_id, i]));
+  const pagesRead = pages.filter((p) => p.evidence).length;
+  const ruleLimit = `Measured by code on the ${pagesRead} page${pagesRead === 1 ? "" : "s"} the audit read; pages it did not read were not checked.`;
+  const limit = (aiText: string | undefined, fallback: string) => cut([aiText?.trim(), fallback].filter(Boolean).join(" "), 1000);
 
   for (const c of failing) {
     const i = byCheck.get(c.id);
@@ -57,6 +60,7 @@ export function buildFindings(
       page_url: c.pages[0] ?? null,
       source: "rule",
       confidence: i ? clamp01(i.confidence) : null,
+      data_limitations: limit(i?.data_limitations, ruleLimit),
     });
   }
 
@@ -89,6 +93,7 @@ export function buildFindings(
         page_url: null,
         source: "ai_image",
         confidence: conf === null ? null : Math.min(conf, IMAGE_CONFIDENCE_CAP),
+        data_limitations: limit(o.data_limitations, "AI judgement from one downloaded photo; code cannot verify it."),
       });
       kept++;
       continue;
@@ -109,6 +114,7 @@ export function buildFindings(
       page_url: page.url,
       source: "ai",
       confidence: clamp01(o.confidence),
+      data_limitations: limit(o.data_limitations, "AI interpretation of the quoted page text; the quote was verified, the judgement was not measured."),
     });
     kept++;
   }

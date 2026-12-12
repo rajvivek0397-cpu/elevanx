@@ -116,7 +116,7 @@ export async function getAuditJob(supabase: ServerSupabase, ws: Workspace, id: s
 // ---------------------------------------------------------------------------
 
 const FINDING_COLUMNS =
-  "id, audit_id, check_id, category, severity, title, business_impact, recommendation, evidence, page_url, source, confidence, position, review_status, edited";
+  "id, audit_id, check_id, category, severity, title, business_impact, recommendation, evidence, page_url, source, confidence, data_limitations, position, review_status, edited";
 
 /** Findings of one audit. Staff see all; RLS shows clients only non-rejected findings of approved audits. */
 export async function listAuditFindings(supabase: ServerSupabase, auditId: string) {

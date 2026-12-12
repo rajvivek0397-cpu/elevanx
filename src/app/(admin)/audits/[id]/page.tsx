@@ -20,6 +20,7 @@ import { websiteAuditReportSchema } from "@/lib/validation/website-audit";
 import { AuditProgress, CategoryScores, ChecksTable, CrawlSummary, FindingsByCategory } from "@/components/audits/website-report";
 import { FindingControls, ReviewPanel } from "@/components/audits/review-controls";
 import { MarketplaceLeakageView } from "@/components/audits/marketplace-leakage";
+import { WebsiteReportSections } from "@/components/audits/report-sections";
 import { isAuditEngineConfigured } from "@/lib/audit-engine/config";
 import { canRunAudit, isStalledRun } from "@/lib/domain/audits";
 import { formatDateTime, formatNumber, hostnameOf } from "@/lib/domain/format";
@@ -161,7 +162,7 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
           ) : null}
           <div className="grid gap-6 lg:grid-cols-5 print:block print:space-y-6">
             <Card className="lg:col-span-3 break-inside-avoid-page">
-              <CardHeader title="Summary" />
+              <CardHeader title="Executive summary" />
               <CardBody>
                 <p className="text-sm leading-relaxed text-navy-800">{webReport.summary}</p>
               </CardBody>
@@ -188,11 +189,12 @@ export default async function AuditReportPage({ params }: { params: Promise<{ id
             </Card>
           </div>
           <Card className="break-inside-avoid-page">
-            <CardHeader title="Website health score by category" description="Calculated by code from the rule checks, not by the AI" />
+            <CardHeader title="Technical score by category" description="The six weighted categories behind the overall score. Calculated by code from the rule checks, not by the AI" />
             <CardBody>
               <CategoryScores categories={webReport.categories} />
             </CardBody>
           </Card>
+          <WebsiteReportSections report={webReport} findings={findings} />
           <FindingsByCategory findings={findings} controls={ws.canWrite && job.review_status !== "approved" ? (f) => <FindingControls finding={f} /> : undefined} />
           {webReport.marketplace ? (
             <Card className="break-inside-avoid-page">

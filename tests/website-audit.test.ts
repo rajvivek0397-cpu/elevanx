@@ -295,14 +295,14 @@ describe("findings validation", () => {
   const ai: WebsiteAiOutput = {
     summary: "s",
     interpretations: [
-      { check_id: failing[0].id, business_impact: "Costs clicks.", recommendation: "Do X.", severity: "low", confidence: 1.7 },
-      { check_id: "tech_https", business_impact: "made up", recommendation: "made up", severity: "high", confidence: 0.9 },
+      { check_id: failing[0].id, business_impact: "Costs clicks.", recommendation: "Do X.", severity: "low", confidence: 1.7, data_limitations: "Only one product page was read." },
+      { check_id: "tech_https", business_impact: "made up", recommendation: "made up", severity: "high", confidence: 0.9, data_limitations: "" },
     ],
     observations: [
-      { category: "product_listing", severity: "medium", title: "No size given", business_impact: "b", recommendation: "r", page_url: "https://acme.in/products/neem/", image_label: null, evidence_quote: "Gentle  cleanser for OILY skin", confidence: 0.8 },
-      { category: "trust", severity: "high", title: "Invented", business_impact: "b", recommendation: "r", page_url: "https://acme.in/products/neem", image_label: null, evidence_quote: "Free shipping on all orders", confidence: 0.9 },
-      { category: "conversion", severity: "low", title: "Unknown page", business_impact: "b", recommendation: "r", page_url: "https://evil.com/", image_label: null, evidence_quote: "Neem", confidence: 0.9 },
-      { category: "product_listing", severity: "medium", title: "Busy background", business_impact: "b", recommendation: "r", page_url: null, image_label: "Main image of \"Neem\"", evidence_quote: "cluttered kitchen counter", confidence: 0.95 },
+      { category: "product_listing", severity: "medium", title: "No size given", business_impact: "b", recommendation: "r", page_url: "https://acme.in/products/neem/", image_label: null, evidence_quote: "Gentle  cleanser for OILY skin", confidence: 0.8, data_limitations: "" },
+      { category: "trust", severity: "high", title: "Invented", business_impact: "b", recommendation: "r", page_url: "https://acme.in/products/neem", image_label: null, evidence_quote: "Free shipping on all orders", confidence: 0.9, data_limitations: "" },
+      { category: "conversion", severity: "low", title: "Unknown page", business_impact: "b", recommendation: "r", page_url: "https://evil.com/", image_label: null, evidence_quote: "Neem", confidence: 0.9, data_limitations: "" },
+      { category: "product_listing", severity: "medium", title: "Busy background", business_impact: "b", recommendation: "r", page_url: null, image_label: "Main image of \"Neem\"", evidence_quote: "cluttered kitchen counter", confidence: 0.95, data_limitations: "" },
     ],
     top_actions: [],
     limitations: [],
@@ -318,6 +318,9 @@ describe("findings validation", () => {
     const expected = failing[0].status === "warning" && ["critical", "high"].includes(failing[0].severity) ? "medium" : failing[0].severity;
     expect(first?.severity).toBe(expected);
     expect(first?.confidence).toBe(1);
+    expect(first?.data_limitations).toContain("Only one product page was read.");
+    expect(first?.data_limitations).toContain("Measured by code on the 1 page");
+    expect(findings.find((f) => f.source === "ai_image")?.data_limitations).toContain("cannot verify");
     expect(findings.find((f) => f.title === "No size given")?.source).toBe("ai");
     expect(findings.find((f) => f.title === "Invented")).toBeUndefined();
     expect(findings.find((f) => f.title === "Unknown page")).toBeUndefined();

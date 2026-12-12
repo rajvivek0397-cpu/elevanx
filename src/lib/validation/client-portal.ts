@@ -38,6 +38,12 @@ export const approvalSchema = z.object({
   file_id: z.preprocess(emptyToUndefined, uuidSchema.optional()),
 });
 
+export const answerSchema = z.object({
+  id: uuidSchema,
+  brand_id: uuidSchema,
+  answer: z.string().trim().min(2, "Write your answer").max(4000),
+});
+
 export const decisionSchema = z
   .object({
     id: uuidSchema,

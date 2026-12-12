@@ -260,6 +260,7 @@ export type Database = {
           page_url: string | null;
           source: "rule" | "ai" | "ai_image";
           confidence: number | null;
+          data_limitations: string | null;
           position: number;
           review_status: "pending" | "approved" | "rejected";
           edited: boolean;
@@ -278,6 +279,7 @@ export type Database = {
           page_url?: string | null;
           source: "rule" | "ai" | "ai_image";
           confidence?: number | null;
+          data_limitations?: string | null;
           position?: number;
         };
         Update: {
@@ -1817,6 +1819,10 @@ export type Database = {
           category: string;
           status: "open" | "in_progress" | "done" | "declined";
           response: string | null;
+          raised_by: "client" | "elevanx";
+          client_answer: string | null;
+          answered_by: string | null;
+          answered_at: string | null;
           created_by: string | null;
           resolved_at: string | null;
         } & Timestamps;
@@ -1826,6 +1832,7 @@ export type Database = {
           title: string;
           details?: string | null;
           category?: string;
+          raised_by?: "client" | "elevanx";
           created_by: string;
         };
         Update: {
@@ -2178,6 +2185,7 @@ export type Database = {
       accept_brand_invites: { Args: Record<PropertyKey, never>; Returns: number };
       link_brand_returns: { Args: { brand: string }; Returns: number };
       decide_approval: { Args: { approval: string; decision: string; comment: string | null }; Returns: undefined };
+      answer_client_request: { Args: { request: string; answer: string }; Returns: undefined };
       client_brands: {
         Args: Record<PropertyKey, never>;
         Returns: {

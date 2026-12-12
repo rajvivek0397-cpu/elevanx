@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { OverallScore, AreaScores } from "@/components/audits/report";
 import { CategoryScores, FindingsByCategory } from "@/components/audits/website-report";
+import { WebsiteReportSections } from "@/components/audits/report-sections";
+import { PrintReportButton } from "@/components/audits/print-button";
 import { requireClientBrand } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { listAuditFindings, listAuditScores } from "@/lib/services/audits";
@@ -50,11 +52,16 @@ export default async function PortalAudit({ params }: { params: Promise<{ brandI
       <Link href={`/portal/${brandId}/work`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-navy-900">
         <ArrowLeft className="size-4" aria-hidden /> Approvals & reports
       </Link>
-      <PageHeader eyebrow="Website audit" title="Your website health report" description={`Reviewed and approved by your ElevanX team · ${formatDate(job.completed_at ?? job.created_at)}`}/>
+      <PageHeader
+        eyebrow="Website audit"
+        title="Your website health report"
+        description={`Audit date ${formatDate(job.completed_at ?? job.created_at)} · reviewed and approved by your ElevanX team`}
+        actions={<PrintReportButton />}
+      />
 
       <div className="space-y-6">
         <Card>
-          <CardHeader title="Summary" />
+          <CardHeader title="Executive summary" />
           <CardBody className="space-y-4">
             <OverallScore score={job.overall_score} />
             <p className="text-sm leading-relaxed text-navy-800">{v2.success ? v2.data.summary : v1?.success ? v1.data.summary : ""}</p>
@@ -63,8 +70,9 @@ export default async function PortalAudit({ params }: { params: Promise<{ brandI
 
         {v2.success ? (
           <>
+            <WebsiteReportSections report={v2.data} findings={findings} />
             <Card>
-              <CardHeader title="Score by category" description="Each category is scored from measurable checks on your website. Checks we couldn't run are left out, not counted against you." />
+              <CardHeader title="Technical score by category" description="Each category is scored from measurable checks on your website. Checks we couldn't run are left out, not counted against you." />
               <CardBody>
                 <CategoryScores categories={categories} />
               </CardBody>
@@ -79,6 +87,18 @@ export default async function PortalAudit({ params }: { params: Promise<{ brandI
                       <li key={c.id}>
                         <span className="font-medium text-navy-800">{c.title}:</span> {c.evidence}
                       </li>
+                    ))}
+                  </ul>
+                </CardBody>
+              </Card>
+            ) : null}
+            {v2.data.limitations.length || v2.data.crawl.notes.length ? (
+              <Card>
+                <CardHeader title="Limitations and missing data" description="What this audit could not see. Nothing here was guessed." />
+                <CardBody>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+                    {[...v2.data.crawl.notes, ...v2.data.limitations].map((l, i) => (
+                      <li key={i}>{l}</li>
                     ))}
                   </ul>
                 </CardBody>

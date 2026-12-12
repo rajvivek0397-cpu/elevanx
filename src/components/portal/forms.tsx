@@ -123,3 +123,21 @@ export function DecisionForm({ action, brandId, approvalId }: { action: FormActi
     </form>
   );
 }
+
+/** The client's answer to a request ElevanX raised, such as missing product details. */
+export function AnswerForm({ action, brandId, requestId }: { action: FormAction; brandId: string; requestId: string }) {
+  const [state, run] = useActionState((prev: ActionResult | null, fd: FormData) => safeAction(() => action(prev, fd)), null);
+  const fe = state && !state.ok ? state.fieldErrors : undefined;
+  if (state?.ok) return <Alert tone="success">{state.message}</Alert>;
+  return (
+    <form action={run} className="space-y-3">
+      <input type="hidden" name="brand_id" value={brandId} />
+      <input type="hidden" name="id" value={requestId} />
+      <Field label="Your answer" htmlFor={`an-${requestId}`} hint="One line per SKU is easiest, e.g. SKU-001: 250 ml, made in India." error={fe?.answer} required>
+        <Textarea id={`an-${requestId}`} name="answer" rows={5} required minLength={2} maxLength={4000} />
+      </Field>
+      {state && !state.ok ? <Alert tone="error">{state.error}</Alert> : null}
+      <SubmitButton pendingText="Sending…">Send answer</SubmitButton>
+    </form>
+  );
+}
