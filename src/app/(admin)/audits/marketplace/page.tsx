@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UploadDataButton } from "@/components/uploads/upload-data-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -42,6 +43,7 @@ export default async function MarketplaceReportsPage() {
         eyebrow="Brand health"
         title="Marketplace reports"
         description="Upload a brand's Amazon and Flipkart seller reports so the Brand Health Audit can check its real listings and put a rupee figure on lost sales. No marketplace account is connected: everything comes from files you upload."
+        actions={<UploadDataButton agent="audits" />}
       />
 
       <ol className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

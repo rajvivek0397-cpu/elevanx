@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UploadDataButton } from "@/components/uploads/upload-data-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -37,6 +38,7 @@ export default async function ReturnsPage() {
         eyebrow="AI agent"
         title="Returns & RTO"
         description="Why products come back, which SKUs, marketplaces, pincodes and couriers cause it, and how much money it costs each brand."
+        actions={<UploadDataButton agent="returns" />}
       />
 
       <ol className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

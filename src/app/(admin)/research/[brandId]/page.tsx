@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, Info } from "lucide-react";
+import { ArrowLeft, ExternalLink, Info, Upload } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -93,6 +94,13 @@ export default async function BrandResearchPage({ params }: { params: Promise<{ 
         eyebrow="Market research"
         title={brand.name}
         description={`${brand.category}${brief.focus ? ` · ${brief.focus}` : ""} · ${brief.target_marketplaces.map(researchMarketplaceLabel).join(", ")}`}
+        actions={
+          ws.canWrite ? (
+            <ButtonLink href="#upload">
+              <Upload className="size-4" aria-hidden /> Upload data
+            </ButtonLink>
+          ) : null
+        }
       >
         <HeroStats
           items={[
@@ -417,7 +425,7 @@ export default async function BrandResearchPage({ params }: { params: Promise<{ 
             <p className="text-sm text-muted">No files yet.</p>
           )}
           {ws.canWrite ? (
-            <div id="upload" className="border-t border-line pt-6">
+            <div id="upload" className="scroll-mt-6 border-t border-line pt-6">
               <ResearchUploader brandId={brand.id} marketplaces={brief.target_marketplaces} />
             </div>
           ) : null}

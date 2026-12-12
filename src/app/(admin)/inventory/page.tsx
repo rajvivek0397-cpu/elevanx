@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UploadDataButton } from "@/components/uploads/upload-data-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -30,6 +31,7 @@ export default async function InventoryPage() {
         eyebrow="AI agent"
         title="Inventory & warehouse"
         description="Stock at Amazon FBA, Flipkart and your own warehouse, stock ageing, days of cover, reorder recommendations, stock-out alerts, a simple demand forecast and warehouse reconciliation, from the reports you upload."
+        actions={<UploadDataButton agent="inventory" />}
       />
 
       <ol className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

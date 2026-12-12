@@ -184,7 +184,7 @@ export default async function PricingRunPage({ params }: { params: Promise<{ run
       </Card>
 
       {ws.canWrite ? (
-        <Card className="mb-6">
+        <Card id="upload" className="mb-6 scroll-mt-6">
           <CardHeader title="Add costs and competitor prices from a sheet" description="Or open a SKU to type them in one by one." />
           <CardBody>
             <PricingSheetUploader runId={run.id} skus={rows.map((r) => normalizeSku(r.pricing.sku))} />

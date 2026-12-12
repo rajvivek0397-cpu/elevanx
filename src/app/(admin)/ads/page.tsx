@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UploadDataButton } from "@/components/uploads/upload-data-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ export default async function AdsPage() {
         eyebrow="AI agent"
         title="Ads & performance"
         description="Spend, ad sales, ACoS, ROAS and TACoS per campaign and SKU, wasted spend, and search terms to negate or scale, from the Amazon and Flipkart ad reports you upload."
+        actions={<UploadDataButton agent="ads" />}
       />
 
       <ol className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

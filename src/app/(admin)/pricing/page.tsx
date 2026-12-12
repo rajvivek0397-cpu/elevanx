@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UploadDataButton } from "@/components/uploads/upload-data-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { RatesNote } from "@/components/pricing/rates-note";
 import { requireWorkspace } from "@/lib/auth/session";
@@ -33,9 +34,12 @@ export default async function PricingPage() {
         title="Pricing & market intelligence"
         description="Profit and margin per SKU after Amazon and Flipkart fees and GST, a recommended selling price, competitor price comparison and a competitive positioning report."
         actions={
-          <ButtonLink href="/pricing/fees" variant="secondary">
-            <Calculator className="size-4" aria-hidden /> Fee tables
-          </ButtonLink>
+          <>
+            <UploadDataButton agent="pricing" />
+            <ButtonLink href="/pricing/fees" variant="secondary">
+              <Calculator className="size-4" aria-hidden /> Fee tables
+            </ButtonLink>
+          </>
         }
       />
 

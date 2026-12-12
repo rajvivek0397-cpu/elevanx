@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UploadDataButton } from "@/components/uploads/upload-data-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -30,6 +31,7 @@ export default async function CreativesPage() {
         eyebrow="AI agent"
         title="Creative intelligence"
         description="Checks product images against Amazon and Flipkart image rules, finds missing angles and writes a creative brief for each SKU."
+        actions={<UploadDataButton agent="creatives" />}
       />
 
       <ol className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
