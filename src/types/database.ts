@@ -198,6 +198,155 @@ export type Database = {
           },
         ];
       };
+      sales_prospects: {
+        Row: {
+          id: string;
+          organization_id: string;
+          company_name: string;
+          website_url: string | null;
+          category: string | null;
+          city: string | null;
+          contact_name: string | null;
+          contact_role: string | null;
+          contact_email: string | null;
+          contact_phone: string | null;
+          source: "manual" | "import" | "ai_research";
+          source_note: string | null;
+          source_urls: Json;
+          stage: "new" | "researched" | "contacted" | "replied" | "meeting" | "proposal" | "won" | "lost";
+          next_follow_up_on: string | null;
+          last_contacted_on: string | null;
+          notes: string | null;
+          presence: Json | null;
+          audit_status: "none" | "running" | "completed" | "failed";
+          audit: Json | null;
+          audit_score: number | null;
+          audit_model: string | null;
+          audit_error: string | null;
+          audit_started_at: string | null;
+          audit_completed_at: string | null;
+          brand_id: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          company_name: string;
+          website_url?: string | null;
+          category?: string | null;
+          city?: string | null;
+          contact_name?: string | null;
+          contact_role?: string | null;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          source?: "manual" | "import" | "ai_research";
+          source_note?: string | null;
+          source_urls?: Json;
+          stage?: "new" | "researched" | "contacted" | "replied" | "meeting" | "proposal" | "won" | "lost";
+          next_follow_up_on?: string | null;
+          notes?: string | null;
+          created_by: string;
+        };
+        Update: {
+          company_name?: string;
+          website_url?: string | null;
+          category?: string | null;
+          city?: string | null;
+          contact_name?: string | null;
+          contact_role?: string | null;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          stage?: "new" | "researched" | "contacted" | "replied" | "meeting" | "proposal" | "won" | "lost";
+          next_follow_up_on?: string | null;
+          last_contacted_on?: string | null;
+          notes?: string | null;
+          presence?: Json | null;
+          audit_status?: "none" | "running" | "completed" | "failed";
+          audit?: Json | null;
+          audit_score?: number | null;
+          audit_model?: string | null;
+          audit_error?: string | null;
+          audit_started_at?: string | null;
+          audit_completed_at?: string | null;
+          brand_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      sales_emails: {
+        Row: {
+          id: string;
+          organization_id: string;
+          prospect_id: string;
+          step: number;
+          subject: string;
+          body: string;
+          status: "draft" | "sent" | "skipped";
+          wait_days: number;
+          due_on: string | null;
+          sent_on: string | null;
+          ai_model: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          organization_id: string;
+          prospect_id: string;
+          step: number;
+          subject: string;
+          body: string;
+          status?: "draft" | "sent" | "skipped";
+          wait_days?: number;
+          due_on?: string | null;
+          ai_model?: string | null;
+          created_by: string;
+        };
+        Update: {
+          subject?: string;
+          body?: string;
+          status?: "draft" | "sent" | "skipped";
+          wait_days?: number;
+          due_on?: string | null;
+          sent_on?: string | null;
+          ai_model?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sales_emails_prospect_id_organization_id_fkey";
+            columns: ["prospect_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_prospects";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      sales_activities: {
+        Row: {
+          id: string;
+          organization_id: string;
+          prospect_id: string;
+          kind: "note" | "call" | "meeting" | "email" | "stage" | "follow_up" | "audit" | "created";
+          summary: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          prospect_id: string;
+          kind: "note" | "call" | "meeting" | "email" | "stage" | "follow_up" | "audit" | "created";
+          summary: string;
+          created_by: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "sales_activities_prospect_id_organization_id_fkey";
+            columns: ["prospect_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_prospects";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
       tasks: {
         Row: {
           id: string;
