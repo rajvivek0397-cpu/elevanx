@@ -44,6 +44,22 @@ export const AGENTS: AgentDefinition[] = [
     needs: ["Brand profile", "Website URL", "Product catalogue (advanced audit)"],
   },
   {
+    slug: "sales",
+    href: "/sales",
+    usesClaude: true,
+    name: "ElevanX Sales",
+    summary: "Finds brands that don't sell online yet, checks their website and online presence, writes a personalised audit and drafts a cold email with follow-ups, in a simple built-in sales pipeline.",
+    plannedCapabilities: [
+      "Prospects typed in, imported from Excel or CSV, or suggested by Claude's web research (marked as an estimate, with sources)",
+      "Online presence check: own shop, marketplace and social links found on the website",
+      "Personalised audit with the Brand Health Audit engine",
+      "Cold email and follow-ups drafted by Claude, to copy or open in your own email app (nothing is sent automatically)",
+      "Pipeline stages, follow-up dates, history of calls, notes and emails, and won prospects added as brands",
+    ],
+    status: "beta",
+    needs: ["Prospect list (typed in, a file, or Claude's web research)", "Claude API key for the audit, web research and emails"],
+  },
+  {
     slug: "product-intelligence",
     href: "/intelligence",
     usesClaude: true,

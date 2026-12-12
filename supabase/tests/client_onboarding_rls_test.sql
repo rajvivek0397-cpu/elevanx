@@ -3,9 +3,9 @@
 \set ON_ERROR_STOP 1
 
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000000aa', 'oa@test.local'),
-  ('00000000-0000-0000-0000-0000000000bb', 'ob@test.local'),
-  ('00000000-0000-0000-0000-0000000000cc', 'oc@test.local');
+  ('00000000-0000-0000-0000-0000000000d1', 'oa@test.local'),
+  ('00000000-0000-0000-0000-0000000000d2', 'ob@test.local'),
+  ('00000000-0000-0000-0000-0000000000d3', 'oc@test.local');
 
 create or replace function pg_temp.expect_error(stmt text, label text) returns void
 language plpgsql as $$
@@ -34,7 +34,7 @@ grant execute on function pg_temp.expect_count(text, bigint, text) to anon, auth
 
 -- ---------------------------------------------------------------- user A (owner)
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000aa';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d1';
 select public.create_organization('Onboarding Org A') as org_a \gset
 insert into public.brands (organization_id, name, category, created_by)
 values (:'org_a', 'Onboarding Brand A', 'Home & Kitchen', auth.uid()) returning id as brand_a \gset
@@ -56,16 +56,16 @@ select pg_temp.expect_error(format($$update public.brand_marketplace_accounts se
 select pg_temp.expect_error(format($$update public.brand_marketplace_accounts set notes = 'otp is 1234' where id = %L$$, :'acc_a'), 'notes refuse OTPs');
 select pg_temp.expect_error(format($$update public.brand_marketplace_accounts set seller_id = 'pwd abc' where id = %L$$, :'acc_a'), 'seller id refuses passwords');
 select pg_temp.expect_error(format($$update public.brand_marketplace_accounts set marketplace = 'flipkart' where id = %L$$, :'acc_a'), 'marketplace is read-only');
-select pg_temp.expect_error(format($$insert into public.brand_marketplace_accounts (organization_id, brand_id, marketplace, created_by) values (%L, %L, 'flipkart', '00000000-0000-0000-0000-0000000000bb')$$, :'org_a', :'brand_a'), 'created_by spoofing');
+select pg_temp.expect_error(format($$insert into public.brand_marketplace_accounts (organization_id, brand_id, marketplace, created_by) values (%L, %L, 'flipkart', '00000000-0000-0000-0000-0000000000d2')$$, :'org_a', :'brand_a'), 'created_by spoofing');
 update public.brand_marketplace_accounts set notes = 'Ravi handles Seller Central', status = 'registered' where id = :'acc_a';
 
 reset role;
 insert into public.organization_members (organization_id, user_id, role)
-values (:'org_a', '00000000-0000-0000-0000-0000000000cc', 'viewer');
+values (:'org_a', '00000000-0000-0000-0000-0000000000d3', 'viewer');
 
 -- ---------------------------------------------------------------- user B (other org)
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000bb';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d2';
 select public.create_organization('Onboarding Org B') as org_b \gset
 select pg_temp.expect_count('select * from public.client_onboarding_profiles', 0, 'B cannot see A profiles');
 select pg_temp.expect_count('select * from public.brand_marketplace_accounts', 0, 'B cannot see A accounts');
@@ -78,7 +78,7 @@ select pg_temp.expect_count('select * from public.client_onboarding_profiles', 1
 
 -- ---------------------------------------------------------------- user C (viewer in A)
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000cc';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d3';
 select pg_temp.expect_count('select * from public.brand_marketplace_accounts', 1, 'viewer reads A accounts');
 select pg_temp.expect_error(format($$insert into public.brand_marketplace_accounts (organization_id, brand_id, marketplace, created_by) values (%L, %L, 'flipkart', auth.uid())$$, :'org_a', :'brand_a'), 'viewer cannot add accounts');
 update public.client_onboarding_profiles set legal_name = 'Changed';
@@ -94,7 +94,7 @@ reset role;
 
 -- ---------------------------------------------------------------- cascades
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000aa';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d1';
 delete from public.brands where id = :'brand_a';
 select pg_temp.expect_count('select * from public.client_onboarding_profiles', 0, 'profile removed with the brand');
 select pg_temp.expect_count('select * from public.brand_marketplace_accounts', 0, 'accounts removed with the brand');

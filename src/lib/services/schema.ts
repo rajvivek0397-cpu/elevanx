@@ -38,6 +38,12 @@ const PROBES = [
     columns: "id",
   },
   {
+    migration: "20261212100000_sales_agent.sql",
+    editorFile: "2026-12-12-sales-agent-4-steps.sql",
+    table: "sales_activities",
+    columns: "id",
+  },
+  {
     migration: "20261212200000_client_onboarding.sql",
     editorFile: "2026-12-12-client-onboarding-4-steps.sql",
     table: "brand_marketplace_accounts",
