@@ -25,6 +25,12 @@ const PROBES = [
     table: "marketplace_performance_reports",
     columns: "id",
   },
+  {
+    migration: "20261211900000_market_research.sql",
+    editorFile: "2026-12-11-market-research-4-steps.sql",
+    table: "market_research_reports",
+    columns: "id",
+  },
 ] as const;
 
 export type MissingMigration = { migration: string; editorFile: string | null };

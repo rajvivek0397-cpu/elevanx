@@ -17,8 +17,9 @@ import type { AdsAnalysis } from "@/lib/domain/ads";
 import type { AdsReport } from "@/lib/ai/ads";
 import type { HealthAlert, PerformanceAnalysis, SkuPerformance } from "@/lib/domain/marketplace-performance";
 import type { PerformanceReport } from "@/lib/ai/marketplace-performance";
+import type { MarketResearchReport, WebSource } from "@/lib/ai/market-research";
 
-export const REPORT_SECTIONS = ["audit", "launch", "performance", "leakage", "catalogue", "pricing", "inventory", "ads"] as const;
+export const REPORT_SECTIONS = ["audit", "launch", "performance", "leakage", "catalogue", "pricing", "inventory", "ads", "research"] as const;
 export type ReportSection = (typeof REPORT_SECTIONS)[number];
 
 export const SECTION_LABELS: Record<ReportSection, string> = {
@@ -30,6 +31,7 @@ export const SECTION_LABELS: Record<ReportSection, string> = {
   pricing: "Pricing and margins",
   inventory: "Inventory and stock",
   ads: "Ads and performance",
+  research: "Market research",
 };
 
 /** Where in the app each section's data comes from, for the "not in this report" note. */
@@ -42,6 +44,7 @@ export const SECTION_HOW_TO_ADD: Record<ReportSection, string> = {
   pricing: "Add unit costs or competitor prices in Pricing & market.",
   inventory: "Upload stock and sales files in Inventory & warehouse.",
   ads: "Upload an Amazon or Flipkart ad report in Ads & performance.",
+  research: "Fill in the research brief and write the research in Market research.",
 };
 
 export type ClientReportData = {
@@ -98,6 +101,16 @@ export type ClientReportData = {
     negatives: number;
     toScale: number;
     report: { content: AdsReport; updatedAt: string; stale: boolean } | null;
+  } | null;
+  research: {
+    report: MarketResearchReport;
+    sources: WebSource[];
+    webResearch: boolean;
+    updatedAt: string;
+    stale: boolean;
+    /** Competitors and search terms in the uploaded files and ElevanX data. */
+    competitorsInData: number;
+    searchTerms: number;
   } | null;
   /** Sections that exist but could not be loaded (e.g. a database update not run yet). */
   unavailable: ReportSection[];
@@ -418,6 +431,13 @@ function sectionPriorities(data: ClientReportData): Priority[][] {
         .filter((i) => i.severity !== "info" && i.count > 0)
         .sort((a, b) => (a.severity === b.severity ? b.count - a.count : a.severity === "critical" ? -1 : 1))
         .map((i) => ({ title: `${i.title} (${i.count} SKU${i.count === 1 ? "" : "s"})`, detail: i.fix, area: "catalogue" as const, urgency: i.severity === "critical" ? 0 : 2 })),
+    );
+  }
+  if (data.research) {
+    lists.push(
+      data.research.report.opportunities
+        .filter((o) => o.priority !== "low")
+        .map((o) => ({ title: o.title, detail: o.note, area: "research" as const, urgency: o.priority === "high" ? (1 as const) : (2 as const) })),
     );
   }
   return lists.filter((l) => l.length);

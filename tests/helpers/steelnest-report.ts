@@ -132,6 +132,7 @@ export function steelnestReport(): ClientReportData {
       toScale: ads.terms.scale.length,
       report: null,
     },
+    research: null,
     unavailable: [],
   };
 }

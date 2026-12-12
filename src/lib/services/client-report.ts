@@ -8,6 +8,7 @@ import { launchReportSchema } from "@/lib/validation/launch-readiness";
 import { lossMakers, performanceSection, type ClientReportData, type ReportSection } from "@/lib/domain/client-report";
 import { getBrandAds } from "./ads";
 import { getBrandPerformance } from "./marketplace-performance";
+import { getBrandResearch } from "./market-research";
 import { getBrandInventory } from "./inventory";
 import { loadMarketplaceLeakage } from "./marketplace-reports";
 import { getPricingRun } from "./pricing";
@@ -36,13 +37,14 @@ export async function getClientReport(supabase: ServerSupabase, ws: Workspace, b
     }
   };
 
-  const [audits, leakage, catalogue, inventory, ads, performance] = await Promise.all([
+  const [audits, leakage, catalogue, inventory, ads, performance, research] = await Promise.all([
     safe(["audit", "launch"], () => loadAudits(supabase, ws, brandId)),
     safe(["leakage"], () => loadMarketplaceLeakage(supabase, ws, brandId)),
     safe(["catalogue"], () => loadCatalogue(supabase, ws, brandId)),
     safe(["inventory"], () => loadInventory(supabase, ws, brandId)),
     safe(["ads"], () => loadAds(supabase, ws, brandId)),
     safe(["performance"], () => loadPerformance(supabase, ws, brandId)),
+    safe(["research"], () => loadResearch(supabase, ws, brandId)),
   ]);
   // Pricing is worked out on the latest product analysis.
   const pricing = catalogue ? await safe(["pricing"], () => loadPricing(supabase, ws, catalogue.runId)) : null;
@@ -60,6 +62,7 @@ export async function getClientReport(supabase: ServerSupabase, ws: Workspace, b
     pricing,
     inventory,
     ads,
+    research,
     unavailable,
   };
 }
@@ -168,6 +171,20 @@ async function loadPerformance(supabase: ServerSupabase, ws: Workspace, brandId:
   return performanceSection(perf.analysis, perf.report ? { content: perf.report.content, updatedAt: perf.report.updatedAt, stale: perf.report.stale } : null);
 }
 
+async function loadResearch(supabase: ServerSupabase, ws: Workspace, brandId: string): Promise<ClientReportData["research"]> {
+  const r = await getBrandResearch(supabase, ws, brandId);
+  if (!r?.report) return null;
+  return {
+    report: r.report.content,
+    sources: r.report.sources,
+    webResearch: r.report.webResearch,
+    updatedAt: r.report.updatedAt,
+    stale: r.report.stale,
+    competitorsInData: r.analysis.competitors.length,
+    searchTerms: r.analysis.keywordTotals.terms,
+  };
+}
+
 /** Areas with data per brand, for the list of client reports. Cheap: brand ids only. */
 export async function listReportCoverage(supabase: ServerSupabase, ws: Workspace) {
   const org = ws.organization.id;
@@ -175,12 +192,13 @@ export async function listReportCoverage(supabase: ServerSupabase, ws: Workspace
   if (error) throw toServiceError(error, "load brands");
   // A table that doesn't exist yet (database update not run) just counts as no data.
   const ids = async (query: PromiseLike<{ data: { brand_id: string }[] | null }>) => new Set(((await query).data ?? []).map((r) => r.brand_id));
-  const [audits, leakage, catalogue, inventory, ads] = await Promise.all([
+  const [audits, leakage, catalogue, inventory, ads, research] = await Promise.all([
     ids(supabase.from("audit_jobs").select("brand_id").eq("organization_id", org).eq("status", "completed").limit(5000)),
     ids(supabase.from("marketplace_report_uploads").select("brand_id").eq("organization_id", org).limit(5000)),
     ids(supabase.from("product_intelligence_runs").select("brand_id").eq("organization_id", org).limit(5000)),
     ids(supabase.from("inventory_uploads").select("brand_id").eq("organization_id", org).limit(5000)),
     ids(supabase.from("ads_uploads").select("brand_id").eq("organization_id", org).limit(5000)),
+    ids(supabase.from("market_research_reports").select("brand_id").eq("organization_id", org).limit(5000)),
   ]);
   return brands.map((b) => ({
     ...b,
@@ -190,6 +208,7 @@ export async function listReportCoverage(supabase: ServerSupabase, ws: Workspace
       catalogue.has(b.id) && "Catalogue & pricing",
       inventory.has(b.id) && "Inventory",
       ads.has(b.id) && "Ads",
+      research.has(b.id) && "Market research",
     ].filter((a): a is string => Boolean(a)),
   }));
 }
